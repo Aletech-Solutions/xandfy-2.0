@@ -357,7 +357,11 @@ class DownloadJob:
             "yt-dlp",
             "-P", f"home:{settings.MUSIC_STORAGE_PATH}",
             "-P", f"temp:{TEMP_DIR}",
-            "-o", "%(artist,uploader)s - %(title)s.%(ext)s",
+            # The video id makes every name unique: --restrict-filenames
+            # strips non-ASCII, so e.g. all Japanese titles of one artist
+            # used to collapse into "Artist - Artist.mp4" and only the first
+            # song was ever saved (the rest pointed at that file).
+            "-o", "%(artist,uploader)s - %(title)s [%(id)s].%(ext)s",
             "--restrict-filenames",
             "--no-playlist",
             "--no-overwrites",
@@ -498,7 +502,12 @@ class DownloadJob:
             # earlier import.
             by_path = db.query(Track).filter(Track.file_path == file_path).first()
             if by_path:
-                return by_path
+                # Same file already indexed. Only accept it if it really is
+                # this item; otherwise the name collided with another video.
+                if by_path.title == (item.get("name") or by_path.title):
+                    return by_path
+                logger.error(f"   file {file_path} already belongs to track {by_path.id} ({by_path.title})")
+                return None
 
             artist_name = item.get("artist") or "Unknown Artist"
             title = item.get("name") or "Unknown"
