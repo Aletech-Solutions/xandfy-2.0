@@ -310,6 +310,17 @@ def _resized_thumbnail(src: str, track_id: int, width: int) -> Optional[str]:
         return None
 
 
+_IMAGE_MAGIC = (b"\xff\xd8\xff", b"\x89PNG", b"RIFF", b"GIF8")
+
+
+def _is_image(path: str) -> bool:
+    try:
+        with open(path, "rb") as f:
+            return f.read(8).startswith(_IMAGE_MAGIC)
+    except OSError:
+        return False
+
+
 @router.get("/{track_id}/thumbnail")
 def get_track_thumbnail(
     track_id: int,
@@ -322,7 +333,12 @@ def get_track_thumbnail(
     if not row:
         raise HTTPException(status_code=404, detail="Track not found")
     thumb = row[0]
-    if not thumb or not os.path.exists(thumb):
+    if not thumb or not os.path.exists(thumb) or not _is_image(thumb):
+        if thumb:
+            # Missing or corrupt file: forget it, so the track is treated as
+            # having no thumbnail (videos without one are hidden from lists).
+            db.query(Track).filter(Track.id == track_id).update({Track.thumbnail_path: None})
+            db.commit()
         raise HTTPException(status_code=404, detail="Thumbnail not found")
 
     if w:
