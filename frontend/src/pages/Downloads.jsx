@@ -12,6 +12,7 @@ import {
 import { useOffline } from '../contexts/OfflineContext'
 import { usePlayer } from '../contexts/PlayerContext'
 import { PageHeader, TabPill, Dot, c, formatDuration } from '../components/ui'
+import { secureUrl } from '../offline/secure'
 
 const fmtBytes = (b) => {
   if (!b && b !== 0) return ''
@@ -66,6 +67,11 @@ const Downloads = () => {
   const { playTrack } = usePlayer()
   const [tab, setTab] = useState('all')
   const [confirm, setConfirm] = useState(null)
+  const [swReady, setSwReady] = useState(null)
+  useEffect(() => {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return setSwReady(false)
+    navigator.serviceWorker.getRegistration().then((r) => setSwReady(!!(r && r.active)))
+  }, [])
 
   const items = useMemo(
     () =>
@@ -106,6 +112,27 @@ const Downloads = () => {
           </>
         }
       />
+
+      <Box
+        sx={{
+          display: 'inline-flex', alignItems: 'center', gap: 1, mb: 2.5, px: 1.5, py: 0.75, borderRadius: '999px', fontSize: 13,
+          backgroundColor: swReady ? 'rgba(16,185,129,0.12)' : 'rgba(251,191,36,0.12)',
+          color: swReady ? '#6ee7b7' : '#fde68a',
+        }}
+      >
+        {swReady === null
+          ? 'Checking offline mode…'
+          : swReady
+            ? '✓ Offline mode ready: this app opens without a connection'
+            : window.isSecureContext
+              ? 'Offline mode is still installing. Reload once while online.'
+              : (
+                <span>
+                  Offline mode needs the secure address:{' '}
+                  <a href={secureUrl()} style={{ color: '#fff', fontWeight: 700 }}>open it here</a>
+                </span>
+              )}
+      </Box>
 
       {storage?.quota ? (
         <Box sx={{ maxWidth: 520, mb: 3 }}>

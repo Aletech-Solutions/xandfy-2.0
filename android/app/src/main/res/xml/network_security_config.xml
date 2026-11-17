@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trust the normal system CAs plus Xandfy's own certificate authority
+     (Caddy "tls internal" on the Xandfy server), so the phone does not need
+     the CA installed by hand. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/xandfy_ca" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

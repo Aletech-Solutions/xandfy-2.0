@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+def ks = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ks.load(new FileInputStream(ksFile))
+
+android {
+    namespace 'com.xandnet.xandfy'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.xandnet.xandfy'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        // The Xandfy server this app opens
+        buildConfigField 'String', 'XANDFY_URL', '"https://192.168.0.13:8549/"'
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        release {
+            if (ksFile.exists()) {
+                storeFile rootProject.file(ks['storeFile'])
+                storePassword ks['storePassword']
+                keyAlias ks['keyAlias']
+                keyPassword ks['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

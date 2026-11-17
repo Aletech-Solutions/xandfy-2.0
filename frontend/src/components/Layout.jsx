@@ -1,6 +1,7 @@
 import { useState, Suspense, useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useOffline } from '../contexts/OfflineContext'
+import OfflineSetupBanner from './OfflineSetupBanner'
 import { Box, useMediaQuery, useTheme, IconButton, CircularProgress, Typography } from '@mui/material'
 import { Menu as MenuIcon, Search as SearchIcon, GraphicEq, CloudOffRounded } from '@mui/icons-material'
 import Sidebar from './Sidebar'
@@ -77,6 +78,7 @@ const Layout = () => {
             </IconButton>
           </Box>
         )}
+        <OfflineSetupBanner />
         {!online && (
           <Box
             role="status"

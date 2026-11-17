@@ -3,6 +3,7 @@
 #
 #   https://192.168.0.13:8549      the app (install it from here)
 #   http://192.168.0.13:8550/ca    Caddy's root certificate, to trust once per device
+#   http://192.168.0.13:8550/app   the Android app (APK, built from android/)
 #
 # Caddy runs its own small certificate authority ("tls internal"); its keys
 # live in the xandfy-caddy-data volume, so the certificate stays the same
@@ -16,10 +17,28 @@
 https://192.168.0.13:8549 {
 	tls internal
 	encode gzip
-	reverse_proxy frontend:80
+	handle /app {
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition "attachment; filename=Xandfy.apk"
+		header Cache-Control no-cache
+		root * /srv/apk
+		rewrite * /Xandfy.apk
+		file_server
+	}
+	handle {
+		reverse_proxy frontend:80
+	}
 }
 
 http://:8550 {
+	handle /app {
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition "attachment; filename=Xandfy.apk"
+		header Cache-Control no-cache
+		root * /srv/apk
+		rewrite * /Xandfy.apk
+		file_server
+	}
 	handle /ca {
 		header Content-Type application/x-x509-ca-cert
 		header Content-Disposition "attachment; filename=xandfy-root-ca.crt"

@@ -3,6 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import './hooks/inputMode'
 import './index.css'
+import { adoptTokenFromHash, upgradeToHttps } from './offline/secure'
+
+adoptTokenFromHash()
+upgradeToHttps()
 
 // Any image that fails to load (e.g. a thumbnail file that was deleted) is
 // hidden instead of showing the browser's broken-image icon.
