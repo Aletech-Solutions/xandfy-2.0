@@ -13,6 +13,7 @@ import { useOffline } from '../contexts/OfflineContext'
 import { usePlayer } from '../contexts/PlayerContext'
 import { PageHeader, TabPill, Dot, c, formatDuration } from '../components/ui'
 import { secureUrl } from '../offline/secure'
+import GetAppButtons from '../components/GetAppButtons'
 
 const fmtBytes = (b) => {
   if (!b && b !== 0) return ''
@@ -133,6 +134,16 @@ const Downloads = () => {
                 </span>
               )}
       </Box>
+
+      {!/XandfyApp\//.test(navigator.userAgent) && (
+        <Box sx={{ mb: 3, p: 2, maxWidth: 620, borderRadius: '16px', backgroundColor: c.surface, border: `1px solid ${c.border}` }}>
+          <Typography sx={{ fontSize: 15, fontWeight: 700, color: c.text, mb: 0.5 }}>Use Xandfy offline on your phone</Typography>
+          <Typography sx={{ fontSize: 13.5, color: c.text2, mb: 1.5 }}>
+            Easiest: install the Android app. Or install the certificate once, then open the secure address and add it to your home screen.
+          </Typography>
+          <GetAppButtons />
+        </Box>
+      )}
 
       {storage?.quota ? (
         <Box sx={{ maxWidth: 520, mb: 3 }}>

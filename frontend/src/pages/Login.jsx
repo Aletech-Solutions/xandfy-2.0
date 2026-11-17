@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import { useTVNavigation } from '../hooks/useTVNavigation'
 import { GraphicEqRounded } from '@mui/icons-material'
+import GetAppButtons from '../components/GetAppButtons'
 
 const Login = () => {
   const [username, setUsername] = useState('')
@@ -269,6 +270,7 @@ const Login = () => {
                 Don't have an account? Sign Up
               </Link>
             </Box>
+          <GetAppButtons sx={{ mt: 4, justifyContent: 'center' }} />
           </Box>
         </Box>
       </Container>

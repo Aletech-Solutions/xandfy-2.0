@@ -10,10 +10,10 @@ import {
   LogoutRounded,
   AddRounded,
   DownloadForOfflineRounded,
-  AndroidRounded,
 } from '@mui/icons-material'
 import { useAuth } from '../contexts/AuthContext'
 import { c } from './ui/tokens'
+import GetAppButtons from './GetAppButtons'
 
 const drawerWidth = 240
 
@@ -151,16 +151,7 @@ const Sidebar = ({ isMobile, mobileOpen, onDrawerToggle }) => {
       </Box>
 
       <Box sx={{ borderTop: `1px solid ${c.border}`, pt: 1.5 }}>
-        {/Android/i.test(navigator.userAgent) && !/XandfyApp\//.test(navigator.userAgent) && (
-          <NavItem
-            icon={AndroidRounded}
-            text="Get the Android app"
-            active={false}
-            onClick={() => {
-              window.location.href = `${window.location.protocol}//${window.location.hostname}:8550/app`
-            }}
-          />
-        )}
+        <GetAppButtons layout="column" compact sx={{ px: 2.25, pb: 1.5 }} />
         <NavItem
           icon={LogoutRounded}
           text="Log out"
