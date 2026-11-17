@@ -147,7 +147,7 @@ const TrackList = ({ tracks, onDelete, showDelete = false }) => {
                   <Typography
                     variant="body2"
                     noWrap
-                    sx={{ fontWeight: 500, letterSpacing: '-0.01em', color: '#f0f0f0' }}
+                    sx={{ fontWeight: 500, letterSpacing: '-0.01em', color: '#f4f4f5' }}
                   >
                     {track.title}
                   </Typography>
@@ -165,7 +165,7 @@ const TrackList = ({ tracks, onDelete, showDelete = false }) => {
                     <IconButton
                       size="small"
                       onClick={() => onDelete(track.id)}
-                      sx={{ color: '#606060', '&:hover': { color: '#E53935' }, minWidth: 36, minHeight: 36 }}
+                      sx={{ color: '#606060', '&:hover': { color: '#ef4444' }, minWidth: 36, minHeight: 36 }}
                     >
                       <DeleteIcon sx={{ fontSize: 16 }} />
                     </IconButton>
@@ -216,7 +216,7 @@ const TrackList = ({ tracks, onDelete, showDelete = false }) => {
                       size="small"
                       onClick={() => handlePlay(track, index)}
                       sx={{
-                        color: '#E53935',
+                        color: '#ef4444',
                         p: 0.5,
                         '&:hover': { color: '#FF6F60' },
                       }}
@@ -294,7 +294,7 @@ const TrackList = ({ tracks, onDelete, showDelete = false }) => {
                 <TableCell onClick={() => handlePlay(track, index)}>
                   <Typography
                     variant="body2"
-                    sx={{ fontWeight: 500, letterSpacing: '-0.01em', color: '#f0f0f0' }}
+                    sx={{ fontWeight: 500, letterSpacing: '-0.01em', color: '#f4f4f5' }}
                   >
                     {track.title}
                   </Typography>
@@ -328,7 +328,7 @@ const TrackList = ({ tracks, onDelete, showDelete = false }) => {
                       <IconButton
                         size="small"
                         onClick={() => onDelete(track.id)}
-                        sx={{ color: '#606060', '&:hover': { color: '#E53935' }, p: 0.5 }}
+                        sx={{ color: '#606060', '&:hover': { color: '#ef4444' }, p: 0.5 }}
                       >
                         <DeleteIcon sx={{ fontSize: 16 }} />
                       </IconButton>

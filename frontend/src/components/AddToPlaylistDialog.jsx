@@ -169,12 +169,12 @@ const AddToPlaylistDialog = ({ open, onClose, trackId, trackTitle }) => {
                           sx={{
                             px: 3,
                             '&:hover': {
-                              backgroundColor: '#282828',
+                              backgroundColor: '#26262c',
                             }
                           }}
                         >
                           <ListItemIcon>
-                            <QueueMusic sx={{ color: '#FF0000' }} />
+                            <QueueMusic sx={{ color: '#ef4444' }} />
                           </ListItemIcon>
                           <ListItemText
                             primary={playlist.name}

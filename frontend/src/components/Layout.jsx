@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import { Box, useMediaQuery, useTheme, IconButton, CircularProgress, Typography } from '@mui/material'
 import { Menu as MenuIcon, Search as SearchIcon, GraphicEq } from '@mui/icons-material'
 import Sidebar from './Sidebar'
+import { c } from './ui/tokens'
 import Player from './Player'
 import VideoPlayer from './VideoPlayer'
 
@@ -17,7 +18,7 @@ const Layout = () => {
   }
 
   return (
-    <Box sx={{ display: 'flex', height: '100vh', flexDirection: 'column', backgroundColor: '#0f0f0f' }}>
+    <Box sx={{ display: 'flex', height: '100vh', flexDirection: 'column', backgroundColor: c.bg }}>
       <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         <Sidebar
           isMobile={isMobile}
@@ -35,12 +36,13 @@ const Layout = () => {
               alignItems: 'center',
               gap: 1,
               px: 1,
-              backgroundColor: 'rgba(15,15,15,0.95)',
+              backgroundColor: 'rgba(10,10,11,0.92)',
+              backdropFilter: 'blur(12px)',
               borderBottom: '1px solid rgba(255,255,255,0.06)',
               zIndex: 1100,
             }}
           >
-            <IconButton onClick={handleDrawerToggle} aria-label="Open menu" sx={{ color: '#f0f0f0' }}>
+            <IconButton onClick={handleDrawerToggle} aria-label="Open menu" sx={{ color: '#f4f4f5' }}>
               <MenuIcon />
             </IconButton>
             <Box
@@ -52,7 +54,7 @@ const Layout = () => {
                   width: 26,
                   height: 26,
                   borderRadius: '7px',
-                  background: 'linear-gradient(135deg, #E53935 0%, #FF6F60 100%)',
+                  background: `linear-gradient(135deg, ${c.accent} 0%, #fb7185 100%)`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -62,7 +64,7 @@ const Layout = () => {
               </Box>
               <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', letterSpacing: '-0.02em', color: '#fff' }}>Xandfy</Typography>
             </Box>
-            <IconButton onClick={() => navigate('/search')} aria-label="Search" sx={{ color: '#f0f0f0' }}>
+            <IconButton onClick={() => navigate('/search')} aria-label="Search" sx={{ color: '#f4f4f5' }}>
               <SearchIcon />
             </IconButton>
           </Box>
@@ -73,9 +75,9 @@ const Layout = () => {
             flex: 1,
             overflowY: 'auto',
             overflowX: 'hidden',
-            backgroundColor: '#0f0f0f',
-            borderLeft: { md: '1px solid rgba(255,255,255,0.06)' },
-            p: { xs: 2, sm: 2.5, md: 3 },
+            backgroundColor: c.bg,
+                        px: { xs: 2, sm: 3, md: 4, xl: 5 },
+            pt: { xs: 2, sm: 3, md: 4 },
             pb: { xs: '112px', sm: '100px', md: '100px' },
           }}
         >
@@ -84,7 +86,7 @@ const Layout = () => {
           <Suspense
             fallback={
               <Box sx={{ display: 'flex', justifyContent: 'center', pt: 12 }}>
-                <CircularProgress sx={{ color: '#E53935' }} />
+                <CircularProgress size={28} sx={{ color: c.accent }} />
               </Box>
             }
           >

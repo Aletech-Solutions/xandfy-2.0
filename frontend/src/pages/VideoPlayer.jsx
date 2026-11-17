@@ -92,17 +92,17 @@ const ActionBtn = ({ label, icon: Icon, focused, onClick, btnRef, destructive = 
       cursor: 'pointer',
       borderRadius: { xs: '8px', sm: '10px' },
       border: focused
-        ? `2px solid ${destructive ? '#E53935' : 'rgba(255,255,255,0.8)'}`
+        ? `2px solid ${destructive ? '#ef4444' : 'rgba(255,255,255,0.8)'}`
         : '2px solid transparent',
       backgroundColor: focused
-        ? destructive ? 'rgba(229,57,53,0.15)' : 'rgba(255,255,255,0.1)'
+        ? destructive ? 'rgba(239,68,68,0.15)' : 'rgba(255,255,255,0.1)'
         : 'rgba(255,255,255,0.05)',
       transform: focused ? 'scale(1.08)' : 'scale(1)',
       transition: 'all 0.18s ease',
       outline: 'none',
       minWidth: { xs: 60, sm: 70, md: 80 },
       '&:hover': {
-        backgroundColor: destructive ? 'rgba(229,57,53,0.12)' : 'rgba(255,255,255,0.09)',
+        backgroundColor: destructive ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.09)',
       },
     }}
   >
@@ -110,8 +110,8 @@ const ActionBtn = ({ label, icon: Icon, focused, onClick, btnRef, destructive = 
       sx={{
         fontSize: { xs: 20, sm: 23, md: 26 },
         color: focused
-          ? destructive ? '#E53935' : '#fff'
-          : destructive ? 'rgba(229,57,53,0.7)' : 'rgba(255,255,255,0.6)',
+          ? destructive ? '#ef4444' : '#fff'
+          : destructive ? 'rgba(239,68,68,0.7)' : 'rgba(255,255,255,0.6)',
         transition: 'color 0.18s',
       }}
     />
@@ -120,7 +120,7 @@ const ActionBtn = ({ label, icon: Icon, focused, onClick, btnRef, destructive = 
         fontSize: { xs: '0.6rem', sm: '0.65rem', md: '0.7rem' },
         fontWeight: focused ? 700 : 500,
         color: focused
-          ? destructive ? '#E53935' : '#fff'
+          ? destructive ? '#ef4444' : '#fff'
           : 'rgba(255,255,255,0.45)',
         textTransform: 'uppercase',
         letterSpacing: '0.06em',
@@ -145,11 +145,10 @@ const RelatedCard = ({ video, focused, onClick, cardRef }) => (
       p: { xs: 1, sm: 1.25 },
       borderRadius: { xs: '8px', sm: '10px' },
       cursor: 'pointer',
-      border: focused ? '2px solid #E53935' : '2px solid transparent',
-      backgroundColor: focused ? 'rgba(229,57,53,0.08)' : 'rgba(255,255,255,0.03)',
-      transform: focused ? 'scale(1.02)' : 'scale(1)',
-      transition: 'all 0.18s ease',
-      outline: 'none',
+      backgroundColor: focused ? 'rgba(255,255,255,0.08)' : 'transparent',
+      outline: focused ? '2px solid #fff' : 'none',
+      outlineOffset: 1,
+      transition: 'background-color .15s ease',
       '&:hover': {
         backgroundColor: 'rgba(255,255,255,0.06)',
       },
@@ -254,7 +253,7 @@ const RelatedCard = ({ video, focused, onClick, cardRef }) => (
         {video.artist?.name || 'Unknown'}
       </Typography>
       {video.resolution && (
-        <Typography sx={{ fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' }, color: 'rgba(229,57,53,0.7)', fontWeight: 600 }}>
+        <Typography sx={{ fontSize: { xs: '0.65rem', sm: '0.68rem', md: '0.7rem' }, color: 'rgba(239,68,68,0.7)', fontWeight: 600 }}>
           {video.resolution}
         </Typography>
       )}
@@ -373,7 +372,7 @@ const VideoPlayerPage = () => {
   // ── Loading skeleton ──────────────────────────────────────────────────────
   if (loading) {
     return (
-      <Box sx={{ minHeight: '100vh', backgroundColor: '#0a0a0a', p: { xs: 2, sm: 2.5, md: 3 } }}>
+      <Box sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: { xs: 2, sm: 2.5, md: 3 } }}>
           <Box sx={{ flex: 1 }}>
             <Skeleton variant="rectangular" sx={{ paddingTop: '56.25%', borderRadius: { xs: '8px', sm: '12px', md: '14px' }, backgroundColor: 'rgba(255,255,255,0.05)', mb: { xs: 1.5, sm: 2, md: 2.5 } }} />
@@ -393,7 +392,7 @@ const VideoPlayerPage = () => {
   // ── Not found ─────────────────────────────────────────────────────────────
   if (!video) {
     return (
-      <Box sx={{ minHeight: '100vh', backgroundColor: '#0a0a0a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Box sx={{ textAlign: 'center' }}>
           <VideoLibrary sx={{ fontSize: 100, color: '#333', mb: 2 }} />
           <Typography variant="h5" color="text.secondary" fontWeight={700}>Video not found</Typography>
@@ -406,51 +405,37 @@ const VideoPlayerPage = () => {
 
   // ── Main render ───────────────────────────────────────────────────────────
   return (
-    <Box sx={{ minHeight: '100vh', backgroundColor: '#0a0a0a', pb: { xs: 2, sm: 3, md: 5 } }}>
+    <Box sx={{ pb: { xs: 2, sm: 3, md: 5 } }}>
 
-      {/* Slim header */}
+      {/* Back */}
       <Box
+        onClick={() => navigate(-1)}
+        tabIndex={0}
+        role="button"
+        onKeyDown={(e) => e.key === 'Enter' && navigate(-1)}
         sx={{
-          px: { xs: 2, sm: 2.5, md: 3 },
-          py: { xs: 1.5, sm: 1.75 },
-          display: 'flex',
+          display: 'inline-flex',
           alignItems: 'center',
-          gap: { xs: 1.5, sm: 2 },
-          borderBottom: '1px solid rgba(255,255,255,0.07)',
-          mb: 0,
+          gap: 0.75,
+          height: 36,
+          px: 1.5,
+          mb: { xs: 1.5, md: 2 },
+          borderRadius: '999px',
+          cursor: 'pointer',
+          color: '#a1a1aa',
+          fontSize: 14,
+          fontWeight: 600,
+          backgroundColor: 'rgba(255,255,255,0.05)',
+          transition: 'background-color .15s ease, color .15s ease',
+          '&:hover': { color: '#fff', backgroundColor: 'rgba(255,255,255,0.1)' },
         }}
       >
-        <Box
-          onClick={() => navigate(-1)}
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: { xs: 0.5, sm: 1 },
-            cursor: 'pointer',
-            color: 'rgba(255,255,255,0.5)',
-            borderRadius: '8px',
-            px: { xs: 1, sm: 1.5 },
-            py: 0.75,
-            transition: 'all 0.15s',
-            '&:hover': { color: '#fff', backgroundColor: 'rgba(255,255,255,0.07)' },
-          }}
-        >
-          <ArrowBack sx={{ fontSize: { xs: 18, sm: 20 } }} />
-          <Typography sx={{ fontSize: { xs: '0.8rem', sm: '0.9rem' }, fontWeight: 600, letterSpacing: '-0.01em', display: { xs: 'none', sm: 'block' } }}>Back</Typography>
-        </Box>
-
-        <Box sx={{ width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.1)', display: { xs: 'none', sm: 'block' } }} />
-
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 } }}>
-          <VideoLibrary sx={{ fontSize: { xs: 18, sm: 20, md: 22 }, color: '#E53935' }} />
-          <Typography sx={{ fontWeight: 700, color: '#fff', fontSize: { xs: '0.85rem', sm: '0.95rem', md: '1rem' }, letterSpacing: '-0.02em' }}>
-            Now Playing
-          </Typography>
-        </Box>
+        <ArrowBack sx={{ fontSize: 18 }} />
+        Back
       </Box>
 
       {/* Main layout */}
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: 0, minHeight: { lg: 'calc(100vh - 57px)' } }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: { xs: 3, lg: 4 } }}>
 
         {/* ── Left: Player + Info ─────────────────────────────────────── */}
         <Box
@@ -460,9 +445,6 @@ const VideoPlayerPage = () => {
             display: 'flex',
             flexDirection: 'column',
             overflowY: 'auto',
-            px: { xs: 2, sm: 2.5, md: 3 },
-            pt: { xs: 1.5, sm: 2, md: 2.5 },
-            pb: { xs: 2, sm: 2.5, md: 3 },
             '&::-webkit-scrollbar': { width: 4 },
             '&::-webkit-scrollbar-track': { backgroundColor: 'transparent' },
             '&::-webkit-scrollbar-thumb': { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 2 },
@@ -525,13 +507,13 @@ const VideoPlayerPage = () => {
                     width: 88,
                     height: 88,
                     borderRadius: '50%',
-                    backgroundColor: '#E53935',
+                    backgroundColor: '#ef4444',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: '0 6px 30px rgba(229,57,53,0.55)',
+                    boxShadow: '0 6px 30px rgba(239,68,68,0.55)',
                     transition: 'transform 0.2s, box-shadow 0.2s',
-                    '&:hover': { transform: 'scale(1.1)', boxShadow: '0 8px 40px rgba(229,57,53,0.7)' },
+                    '&:hover': { transform: 'scale(1.1)', boxShadow: '0 8px 40px rgba(239,68,68,0.7)' },
                   }}
                 >
                   <PlayArrow sx={{ fontSize: 52, color: '#fff', ml: 0.5 }} />
@@ -561,12 +543,12 @@ const VideoPlayerPage = () => {
                 label={video.resolution}
                 size="small"
                 sx={{
-                  backgroundColor: 'rgba(229,57,53,0.15)',
-                  color: '#E53935',
+                  backgroundColor: 'rgba(239,68,68,0.15)',
+                  color: '#ef4444',
                   fontWeight: 700,
                   fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
                   height: { xs: 22, sm: 24, md: 26 },
-                  border: '1px solid rgba(229,57,53,0.3)',
+                  border: '1px solid rgba(239,68,68,0.3)',
                 }}
               />
             )}
@@ -600,7 +582,7 @@ const VideoPlayerPage = () => {
               sx={{
                 width: { xs: 36, sm: 38, md: 40 },
                 height: { xs: 36, sm: 38, md: 40 },
-                backgroundColor: '#E53935',
+                backgroundColor: '#ef4444',
                 fontSize: { xs: '0.9rem', sm: '0.95rem', md: '1rem' },
                 fontWeight: 700,
                 flexShrink: 0,
@@ -617,7 +599,7 @@ const VideoPlayerPage = () => {
           </Box>
 
           {/* Divider */}
-          <Box sx={{ height: 1, backgroundColor: 'rgba(255,255,255,0.07)', mb: { xs: 2, sm: 2.5 } }} />
+          <Box sx={{ height: '1px', backgroundColor: 'rgba(255,255,255,0.07)', mb: { xs: 2, sm: 2.5 } }} />
 
           {/* Action toolbar */}
           <Box sx={{ display: 'flex', gap: { xs: 0.75, sm: 1 }, flexWrap: 'wrap', mb: { xs: 2, sm: 2.5, md: 3 } }}>
@@ -656,10 +638,8 @@ const VideoPlayerPage = () => {
         {/* ── Right: Related videos ───────────────────────────────────── */}
         <Box
           sx={{
-            width: { xs: '100%', lg: 360 },
+            width: { xs: '100%', lg: 380 },
             flexShrink: 0,
-            borderLeft: { xs: 'none', lg: '1px solid rgba(255,255,255,0.07)' },
-            borderTop: { xs: '1px solid rgba(255,255,255,0.07)', lg: 'none' },
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
@@ -669,22 +649,19 @@ const VideoPlayerPage = () => {
           {/* Panel header */}
           <Box
             sx={{
-              px: { xs: 2, sm: 2.5 },
-              pt: { xs: 2, sm: 2.5 },
-              pb: { xs: 1.25, sm: 1.5 },
+              pb: 1,
               flexShrink: 0,
-              borderBottom: '1px solid rgba(255,255,255,0.06)',
             }}
           >
             <Typography
               sx={{
                 fontWeight: 700,
                 color: '#fff',
-                fontSize: { xs: '0.85rem', sm: '0.9rem', md: '0.95rem' },
-                letterSpacing: '-0.01em',
+                fontSize: { xs: 17, md: 18 },
+                letterSpacing: '-0.02em',
               }}
             >
-              Up Next
+              Up next
             </Typography>
             <Typography sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' }, color: 'rgba(255,255,255,0.3)', mt: 0.25 }}>
               {relatedVideos.length} video{relatedVideos.length !== 1 ? 's' : ''}
@@ -696,8 +673,8 @@ const VideoPlayerPage = () => {
             sx={{
               flex: 1,
               overflowY: 'auto',
-              px: { xs: 1.25, sm: 1.5 },
-              py: { xs: 1.25, sm: 1.5 },
+              mx: -1,
+              py: 0.5,
               display: 'flex',
               flexDirection: 'column',
               gap: { xs: 0.5, sm: 0.75 },
@@ -729,7 +706,7 @@ const VideoPlayerPage = () => {
       </Box>
 
       {/* Navigation hint - Hide on mobile */}
-      <Box
+      <Box className="tv-hint"
         sx={{
           display: { xs: 'none', md: 'block' },
           position: 'fixed',
@@ -771,12 +748,12 @@ const VideoPlayerPage = () => {
           sx: { backgroundColor: '#141414', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.1)' },
         }}
       >
-        <DialogTitle sx={{ color: '#f0f0f0', fontWeight: 700, fontSize: '1.2rem', pb: 1 }}>
+        <DialogTitle sx={{ color: '#f4f4f5', fontWeight: 700, fontSize: '1.2rem', pb: 1 }}>
           Delete video?
         </DialogTitle>
         <DialogContent>
           <Typography sx={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.55)', lineHeight: 1.6 }}>
-            <span style={{ color: '#f0f0f0', fontWeight: 600 }}>{video?.title}</span> will be permanently
+            <span style={{ color: '#f4f4f5', fontWeight: 600 }}>{video?.title}</span> will be permanently
             removed from your library and deleted from disk. This cannot be undone.
           </Typography>
         </DialogContent>
@@ -792,14 +769,14 @@ const VideoPlayerPage = () => {
             onClick={handleDeleteConfirm}
             disabled={deleting}
             sx={{
-              backgroundColor: '#E53935',
+              backgroundColor: '#ef4444',
               color: '#fff',
               fontWeight: 700,
               fontSize: '0.9rem',
               px: 2.5,
               borderRadius: '8px',
               '&:hover': { backgroundColor: '#C62828' },
-              '&:disabled': { backgroundColor: 'rgba(229,57,53,0.4)' },
+              '&:disabled': { backgroundColor: 'rgba(239,68,68,0.4)' },
             }}
           >
             {deleting ? 'Deleting…' : 'Delete'}

@@ -142,7 +142,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
       fullWidth
       PaperProps={{
         sx: {
-          backgroundColor: '#1a1a1a',
+          backgroundColor: '#1c1c21',
           borderRadius: '16px',
           border: '1px solid rgba(255,255,255,0.1)',
         },
@@ -158,12 +158,12 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <UploadIcon sx={{ fontSize: 32, color: '#E53935' }} />
+          <UploadIcon sx={{ fontSize: 32, color: '#ef4444' }} />
           <Typography
             variant="h5"
             sx={{
               fontWeight: 700,
-              color: '#f0f0f0',
+              color: '#f4f4f5',
               letterSpacing: '-0.02em',
             }}
           >
@@ -174,8 +174,8 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
           onClick={handleClose}
           disabled={uploading}
           sx={{
-            color: '#909090',
-            '&:hover': { color: '#f0f0f0' },
+            color: '#a1a1aa',
+            '&:hover': { color: '#f4f4f5' },
           }}
         >
           <CloseIcon />
@@ -188,8 +188,8 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
             severity="error"
             sx={{
               mb: 3,
-              backgroundColor: 'rgba(229,57,53,0.15)',
-              border: '1px solid #E53935',
+              backgroundColor: 'rgba(239,68,68,0.15)',
+              border: '1px solid #ef4444',
             }}
           >
             {error}
@@ -217,27 +217,27 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
             onDragOver={handleDragOver}
             onClick={() => fileInputRef.current?.click()}
             sx={{
-              border: '3px dashed rgba(229,57,53,0.5)',
+              border: '3px dashed rgba(239,68,68,0.5)',
               borderRadius: '12px',
               p: 6,
               textAlign: 'center',
               cursor: 'pointer',
-              backgroundColor: 'rgba(229,57,53,0.05)',
+              backgroundColor: 'rgba(239,68,68,0.05)',
               transition: 'all 0.3s ease',
               '&:hover': {
-                borderColor: '#E53935',
-                backgroundColor: 'rgba(229,57,53,0.1)',
+                borderColor: '#ef4444',
+                backgroundColor: 'rgba(239,68,68,0.1)',
               },
             }}
           >
-            <UploadIcon sx={{ fontSize: 80, color: '#E53935', mb: 2 }} />
+            <UploadIcon sx={{ fontSize: 80, color: '#ef4444', mb: 2 }} />
             <Typography
               variant="h6"
-              sx={{ color: '#f0f0f0', fontWeight: 600, mb: 1 }}
+              sx={{ color: '#f4f4f5', fontWeight: 600, mb: 1 }}
             >
               Drop your file here
             </Typography>
-            <Typography variant="body2" sx={{ color: '#909090', mb: 2 }}>
+            <Typography variant="body2" sx={{ color: '#a1a1aa', mb: 2 }}>
               or click to browse
             </Typography>
             <Typography variant="caption" sx={{ color: '#606060' }}>
@@ -259,7 +259,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
           <Box
             sx={{
               p: 3,
-              backgroundColor: '#0a0a0a',
+              backgroundColor: 'transparent',
               borderRadius: '12px',
               border: '1px solid rgba(255,255,255,0.1)',
               mb: 3,
@@ -267,18 +267,18 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
               {isVideo ? (
-                <VideoIcon sx={{ fontSize: 40, color: '#E53935' }} />
+                <VideoIcon sx={{ fontSize: 40, color: '#ef4444' }} />
               ) : isAudio ? (
-                <MusicIcon sx={{ fontSize: 40, color: '#E53935' }} />
+                <MusicIcon sx={{ fontSize: 40, color: '#ef4444' }} />
               ) : (
-                <UploadIcon sx={{ fontSize: 40, color: '#E53935' }} />
+                <UploadIcon sx={{ fontSize: 40, color: '#ef4444' }} />
               )}
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography
                   variant="body1"
                   sx={{
                     fontWeight: 600,
-                    color: '#f0f0f0',
+                    color: '#f4f4f5',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -286,7 +286,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
                 >
                   {file.name}
                 </Typography>
-                <Typography variant="body2" sx={{ color: '#909090' }}>
+                <Typography variant="body2" sx={{ color: '#a1a1aa' }}>
                   {(file.size / (1024 * 1024)).toFixed(2)} MB
                 </Typography>
               </Box>
@@ -294,7 +294,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
                 <IconButton
                   onClick={() => setFile(null)}
                   size="small"
-                  sx={{ color: '#909090' }}
+                  sx={{ color: '#a1a1aa' }}
                 >
                   <CloseIcon />
                 </IconButton>
@@ -310,12 +310,12 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
                     mb: 1,
                   }}
                 >
-                  <Typography variant="body2" sx={{ color: '#909090' }}>
+                  <Typography variant="body2" sx={{ color: '#a1a1aa' }}>
                     {success ? 'Upload complete' : 'Uploading...'}
                   </Typography>
                   <Typography
                     variant="body2"
-                    sx={{ color: '#E53935', fontWeight: 600 }}
+                    sx={{ color: '#ef4444', fontWeight: 600 }}
                   >
                     {uploadProgress}%
                   </Typography>
@@ -326,9 +326,9 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
                   sx={{
                     height: 8,
                     borderRadius: 4,
-                    backgroundColor: '#282828',
+                    backgroundColor: '#26262c',
                     '& .MuiLinearProgress-bar': {
-                      backgroundColor: success ? '#4CAF50' : '#E53935',
+                      backgroundColor: success ? '#4CAF50' : '#ef4444',
                       borderRadius: 4,
                     },
                   }}
@@ -348,7 +348,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
               fullWidth
               sx={{
                 '& .MuiOutlinedInput-root': {
-                  backgroundColor: '#0a0a0a',
+                  backgroundColor: 'transparent',
                 },
               }}
             />
@@ -359,7 +359,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
               fullWidth
               sx={{
                 '& .MuiOutlinedInput-root': {
-                  backgroundColor: '#0a0a0a',
+                  backgroundColor: 'transparent',
                 },
               }}
             />
@@ -370,7 +370,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
               fullWidth
               sx={{
                 '& .MuiOutlinedInput-root': {
-                  backgroundColor: '#0a0a0a',
+                  backgroundColor: 'transparent',
                 },
               }}
             />
@@ -390,7 +390,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
           onClick={handleClose}
           disabled={uploading}
           sx={{
-            color: '#909090',
+            color: '#a1a1aa',
             fontSize: '1rem',
             fontWeight: 600,
             px: 3,
@@ -408,7 +408,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
             disabled={!file || uploading}
             variant="contained"
             sx={{
-              backgroundColor: '#E53935',
+              backgroundColor: '#ef4444',
               color: 'white',
               fontSize: '1rem',
               fontWeight: 700,
@@ -418,7 +418,7 @@ const UploadModal = ({ open, onClose, onUploadSuccess }) => {
                 backgroundColor: '#C62828',
               },
               '&:disabled': {
-                backgroundColor: 'rgba(229,57,53,0.3)',
+                backgroundColor: 'rgba(239,68,68,0.3)',
                 color: 'rgba(255,255,255,0.3)',
               },
             }}

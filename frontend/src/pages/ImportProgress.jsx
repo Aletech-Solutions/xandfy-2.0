@@ -28,7 +28,7 @@ const STATUS_LABEL = {
 
 const STATUS_COLOR = {
   completed: '#4CAF50',
-  failed: '#E53935',
+  failed: '#ef4444',
   cancelled: '#9E9E9E',
 }
 
@@ -43,7 +43,7 @@ const ActionButton = ({ children, onClick, focused, buttonRef, icon: Icon, varia
       px: { xs: 2.5, md: 4 },
       py: { xs: 1.25, md: 2 },
       cursor: 'pointer',
-      backgroundColor: variant === 'contained' ? (focused ? '#d32f2f' : '#E53935') : 'rgba(255,255,255,0.08)',
+      backgroundColor: variant === 'contained' ? (focused ? '#dc2626' : '#ef4444') : 'rgba(255,255,255,0.08)',
       borderRadius: '12px',
       outline: focused ? '3px solid #fff' : 'none',
       outlineOffset: '3px',
@@ -52,7 +52,7 @@ const ActionButton = ({ children, onClick, focused, buttonRef, icon: Icon, varia
       display: 'flex',
       alignItems: 'center',
       gap: 1,
-      '&:hover': { backgroundColor: variant === 'contained' ? '#c62828' : 'rgba(255,255,255,0.14)' },
+      '&:hover': { backgroundColor: variant === 'contained' ? '#dc2626' : 'rgba(255,255,255,0.14)' },
     }}
   >
     {Icon && <Icon sx={{ fontSize: { xs: 20, md: 26 }, color: '#fff' }} />}
@@ -66,7 +66,7 @@ const ItemIcon = ({ status, percent }) => {
   const size = { xs: 22, md: 28 }
   if (status === 'done') return <CheckIcon sx={{ color: '#4CAF50', fontSize: size }} />
   if (status === 'skipped') return <SkippedIcon sx={{ color: '#64B5F6', fontSize: size }} />
-  if (status === 'error') return <ErrorIcon sx={{ color: '#E53935', fontSize: size }} />
+  if (status === 'error') return <ErrorIcon sx={{ color: '#ef4444', fontSize: size }} />
   if (status === 'cancelled') return <CancelIcon sx={{ color: '#757575', fontSize: size }} />
   if (status === 'queued') return <QueuedIcon sx={{ color: 'rgba(255,255,255,0.35)', fontSize: size }} />
   return (
@@ -76,7 +76,7 @@ const ItemIcon = ({ status, percent }) => {
         thickness={5}
         variant={percent > 0 ? 'determinate' : 'indeterminate'}
         value={percent}
-        sx={{ color: '#E53935' }}
+        sx={{ color: '#ef4444' }}
       />
     </Box>
   )
@@ -198,7 +198,7 @@ const ImportProgress = () => {
           mb: { xs: 2.5, md: 4 },
         }}
       >
-        <DownloadIcon sx={{ fontSize: { xs: 36, md: 52 }, color: '#E53935', display: { xs: 'none', sm: 'block' } }} />
+        <DownloadIcon sx={{ fontSize: { xs: 36, md: 52 }, color: '#ef4444', display: { xs: 'none', sm: 'block' } }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', fontSize: { xs: '1.5rem', md: '2.4rem' }, lineHeight: 1.2 }}>
             {job?.media_type === 'video' ? 'Importing videos' : 'Importing music'}
@@ -221,19 +221,19 @@ const ImportProgress = () => {
       )}
 
       {/* Progress card */}
-      <Box sx={{ backgroundColor: '#1a1a1a', borderRadius: '16px', p: { xs: 2, md: 4 }, mb: 3, border: '1px solid rgba(255,255,255,0.08)' }}>
+      <Box sx={{ backgroundColor: '#1c1c21', borderRadius: '16px', p: { xs: 2, md: 4 }, mb: 3, border: '1px solid rgba(255,255,255,0.08)' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 2, mb: 1.5 }}>
           <Typography sx={{ color: '#fff', fontSize: { xs: '1rem', md: '1.3rem' }, fontWeight: 600, minWidth: 0, wordBreak: 'break-word' }}>
             {job?.message || 'Starting...'}
           </Typography>
-          <Typography sx={{ color: '#E53935', fontSize: { xs: '1.4rem', md: '2rem' }, fontWeight: 800, fontFamily: 'monospace' }}>
+          <Typography sx={{ color: '#ef4444', fontSize: { xs: '1.4rem', md: '2rem' }, fontWeight: 800, fontFamily: 'monospace' }}>
             {job?.progress ?? 0}%
           </Typography>
         </Box>
         <LinearProgress
           variant={status === 'fetching_metadata' || !job ? 'indeterminate' : 'determinate'}
           value={job?.progress ?? 0}
-          sx={{ height: { xs: 10, md: 16 }, borderRadius: 8, backgroundColor: '#282828', '& .MuiLinearProgress-bar': { backgroundColor: '#E53935', borderRadius: 8 } }}
+          sx={{ height: { xs: 10, md: 16 }, borderRadius: 8, backgroundColor: '#26262c', '& .MuiLinearProgress-bar': { backgroundColor: '#ef4444', borderRadius: 8 } }}
         />
         {items.length > 0 && (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>
@@ -251,8 +251,8 @@ const ImportProgress = () => {
                 sx={{
                   fontWeight: 600,
                   color: '#fff',
-                  backgroundColor: filter === key ? '#E53935' : 'rgba(255,255,255,0.08)',
-                  '&:hover': { backgroundColor: filter === key ? '#d32f2f' : 'rgba(255,255,255,0.15)' },
+                  backgroundColor: filter === key ? '#ef4444' : 'rgba(255,255,255,0.08)',
+                  '&:hover': { backgroundColor: filter === key ? '#dc2626' : 'rgba(255,255,255,0.15)' },
                 }}
               />
             ))}
@@ -276,7 +276,7 @@ const ImportProgress = () => {
 
       {/* Items */}
       {shown.length > 0 && (
-        <Box sx={{ backgroundColor: '#1a1a1a', borderRadius: '16px', p: { xs: 1, md: 2 }, border: '1px solid rgba(255,255,255,0.08)' }}>
+        <Box sx={{ backgroundColor: '#1c1c21', borderRadius: '16px', p: { xs: 1, md: 2 }, border: '1px solid rgba(255,255,255,0.08)' }}>
           {shown.map((t) => (
             <Box
               key={t.index}
@@ -294,7 +294,7 @@ const ImportProgress = () => {
                 {t.index + 1}
               </Typography>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography noWrap sx={{ color: t.status === 'error' ? '#EF9A9A' : '#f0f0f0', fontWeight: 600, fontSize: { xs: '0.9rem', md: '1.05rem' } }}>
+                <Typography noWrap sx={{ color: t.status === 'error' ? '#EF9A9A' : '#f4f4f5', fontWeight: 600, fontSize: { xs: '0.9rem', md: '1.05rem' } }}>
                   {t.name}
                 </Typography>
                 <Typography noWrap sx={{ color: 'rgba(255,255,255,0.5)', fontSize: { xs: '0.75rem', md: '0.9rem' } }}>
@@ -304,7 +304,7 @@ const ImportProgress = () => {
                   <LinearProgress
                     variant={t.percent > 0 ? 'determinate' : 'indeterminate'}
                     value={t.percent || 0}
-                    sx={{ mt: 0.75, height: 4, borderRadius: 2, backgroundColor: '#2a2a2a', '& .MuiLinearProgress-bar': { backgroundColor: '#E53935' } }}
+                    sx={{ mt: 0.75, height: 4, borderRadius: 2, backgroundColor: '#2a2a2a', '& .MuiLinearProgress-bar': { backgroundColor: '#ef4444' } }}
                   />
                 )}
               </Box>

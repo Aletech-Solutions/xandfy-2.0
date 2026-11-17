@@ -21,6 +21,7 @@ import {
   PlayArrow,
 } from '@mui/icons-material'
 import { useNavigate } from 'react-router-dom'
+import { CardSkeleton, MediaGrid, PageHeader, c, focusRing, thumbUrl } from '../components/ui'
 import api from '../api/axios'
 import { useTVNavigation } from '../hooks/useTVNavigation'
 
@@ -39,194 +40,74 @@ const gradients = [
 
 const getGradientForItem = (id) => gradients[id % gradients.length]
 
-// TV-friendly action button component
+// Shared, restyled building blocks (components/ui)
 const TVActionButton = ({ icon, label, onClick, focused, buttonRef, disabled = false, loading = false }) => (
   <Box
     ref={buttonRef}
     onClick={disabled ? undefined : onClick}
     tabIndex={0}
+    role="button"
+    onKeyDown={(e) => !disabled && e.key === 'Enter' && onClick?.()}
     sx={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: { xs: 1, sm: 1.5 },
-      px: { xs: 2, sm: 2.5, md: 3 },
-      py: { xs: 1.5, sm: 2 },
-      cursor: disabled ? 'not-allowed' : 'pointer',
-      backgroundColor: disabled ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.08)',
-      borderRadius: '8px',
-      border: focused ? '4px solid #E53935' : '4px solid transparent',
-      transition: 'all 0.2s ease',
-      transform: focused ? 'scale(1.08)' : 'scale(1)',
-      boxShadow: focused
-        ? '0 8px 32px rgba(229,57,53,0.5), 0 0 0 2px rgba(255,255,255,0.3)'
-        : '0 2px 8px rgba(0,0,0,0.3)',
-      outline: 'none',
-      opacity: disabled ? 0.5 : 1,
-      '&:hover': {
-        backgroundColor: disabled ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.12)',
-        transform: focused ? 'scale(1.08)' : 'scale(1.02)',
-      },
+      display: 'inline-flex', alignItems: 'center', gap: 1, height: 40, px: 1.75, borderRadius: '999px',
+      cursor: disabled ? 'default' : 'pointer', backgroundColor: c.surface2, border: `1px solid ${c.border}`,
+      color: c.text, fontSize: 14, fontWeight: 600, opacity: disabled && !loading ? 0.4 : 1,
+      transition: 'background-color .15s ease', '&:hover': { backgroundColor: disabled ? c.surface2 : c.surface3 },
+      '& svg': { fontSize: '19px !important', color: `${c.text2} !important` },
+      ...focusRing(focused),
     }}
   >
-    {loading ? (
-      <CircularProgress size={24} sx={{ color: '#fff' }} />
-    ) : (
-      icon
-    )}
-    <Typography
-      variant="body1"
-      sx={{
-        color: '#fff',
-        fontWeight: focused ? 700 : 600,
-        fontSize: { xs: '0.9rem', sm: '1rem', md: '1.1rem' },
-        letterSpacing: '-0.01em',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {label}
-    </Typography>
+    {loading ? <CircularProgress size={16} sx={{ color: c.text2 }} /> : icon}
+    {label}
   </Box>
 )
 
-// TV-friendly playlist card component
-const TVPlaylistCard = ({ playlist, focused, onClick, cardRef }) => (
-  <Card
-    ref={cardRef}
-    onClick={onClick}
-    tabIndex={0}
-    sx={{
-      cursor: 'pointer',
-      backgroundColor: '#1a1a1a',
-      border: focused ? '4px solid #E53935' : '4px solid transparent',
-      borderRadius: '12px',
-      transition: 'all 0.2s ease',
-      transform: focused ? 'scale(1.08)' : 'scale(1)',
-      boxShadow: focused
-        ? '0 8px 32px rgba(229,57,53,0.5), 0 0 0 2px rgba(255,255,255,0.3)'
-        : '0 2px 8px rgba(0,0,0,0.3)',
-      outline: 'none',
-      '&:hover': {
-        transform: focused ? 'scale(1.08)' : 'scale(1.02)',
-      },
-    }}
-  >
+// Playlist tile: 2x2 artwork mosaic (or a soft gradient), name, count
+const TVPlaylistCard = ({ playlist, focused, onClick, cardRef }) => {
+  const covers = playlist.cover_track_ids || []
+  return (
     <Box
-      sx={{
-        position: 'relative',
-        paddingTop: '100%',
-        backgroundColor: '#0a0a0a',
-        overflow: 'hidden',
-        borderRadius: '8px 8px 0 0',
-      }}
+      ref={cardRef}
+      onClick={onClick}
+      tabIndex={0}
+      role="button"
+      onKeyDown={(e) => e.key === 'Enter' && onClick?.()}
+      sx={{ cursor: 'pointer', outline: 'none', minWidth: 0, '&:hover .pl-art': { transform: 'translateY(-2px)', boxShadow: '0 14px 34px rgba(0,0,0,0.5)' } }}
     >
       <Box
+        className="pl-art"
         sx={{
-          position: 'absolute',
-          inset: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: getGradientForItem(playlist.id),
+          aspectRatio: '1 / 1',
+          borderRadius: '14px',
+          overflow: 'hidden',
+          background: covers.length ? c.surface2 : getGradientForItem(playlist.id),
+          display: 'grid',
+          gridTemplateColumns: covers.length >= 4 ? '1fr 1fr' : '1fr',
+          gridTemplateRows: covers.length >= 4 ? '1fr 1fr' : '1fr',
+          placeItems: covers.length ? 'stretch' : 'center',
+          transition: 'transform .2s ease, box-shadow .2s ease',
+          boxShadow: '0 6px 20px rgba(0,0,0,0.3)',
+          ...focusRing(focused),
         }}
       >
-        <QueueMusic
-          sx={{
-            fontSize: { xs: 48, sm: 64, md: 80 },
-            color: 'rgba(255,255,255,0.8)',
-            filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.6))',
-          }}
-        />
+        {covers.length ? (
+          (covers.length >= 4 ? covers.slice(0, 4) : covers.slice(0, 1)).map((id) => (
+            <img key={id} loading="lazy" decoding="async" alt="" src={thumbUrl(id, 320)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          ))
+        ) : (
+          <QueueMusic sx={{ fontSize: 48, color: 'rgba(255,255,255,0.85)' }} />
+        )}
       </Box>
-
-      {/* Play overlay on focus */}
-      {focused && (
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: 'rgba(0,0,0,0.4)',
-            animation: 'fadeIn 0.2s ease',
-            '@keyframes fadeIn': {
-              from: { opacity: 0 },
-              to: { opacity: 1 },
-            },
-          }}
-        >
-          <PlayArrow
-            sx={{
-              fontSize: { xs: 48, sm: 56, md: 64 },
-              color: 'white',
-              filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))',
-            }}
-          />
-        </Box>
-      )}
+      <Typography noWrap sx={{ mt: 1.25, fontSize: 14.5, fontWeight: 600, color: c.text }}>{playlist.name}</Typography>
+      <Typography noWrap sx={{ mt: 0.25, fontSize: 13, color: c.text2 }}>
+        {playlist.track_count != null ? `${playlist.track_count} ${playlist.track_count === 1 ? 'item' : 'items'}` : 'Playlist'}
+        {playlist.is_personal ? '' : ' · Shared'}
+      </Typography>
     </Box>
+  )
+}
 
-    <CardContent sx={{ p: { xs: '12px !important', sm: '14px !important', md: '16px !important' } }}>
-      <Typography
-        variant="body1"
-        sx={{
-          fontWeight: 700,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          color: '#f0f0f0',
-          letterSpacing: '-0.02em',
-          lineHeight: 1.3,
-          mb: 0.5,
-          minHeight: '2.6em',
-          fontSize: { xs: '0.85rem', sm: '0.95rem', md: '1rem' },
-        }}
-      >
-        {playlist.name}
-      </Typography>
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{
-          fontSize: { xs: '0.75rem', sm: '0.85rem', md: '0.95rem' },
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {playlist.is_personal ? 'Private' : 'Public'}
-      </Typography>
-    </CardContent>
-  </Card>
-)
-
-// Loading skeleton for TV playlist cards
-const TVPlaylistSkeleton = () => (
-  <Box>
-    <Skeleton
-      variant="rectangular"
-      sx={{
-        paddingTop: '100%',
-        borderRadius: '12px',
-        backgroundColor: 'rgba(255,255,255,0.05)',
-      }}
-    />
-    <Skeleton
-      variant="text"
-      width="90%"
-      height={32}
-      sx={{ mt: 2, backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-    <Skeleton
-      variant="text"
-      width="60%"
-      height={24}
-      sx={{ backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-  </Box>
-)
+const TVPlaylistSkeleton = () => <CardSkeleton aspect="square" />
 
 const Library = () => {
   const [playlists, setPlaylists] = useState([])
@@ -366,44 +247,18 @@ const Library = () => {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
-        backgroundColor: '#0f0f0f',
         pb: { xs: 15, sm: 14 },
       }}
     >
-      {/* TV Header */}
-      <Box
-        sx={{
-          px: { xs: 2, sm: 3, md: 4 },
-          py: { xs: 2, sm: 2.5, md: 3 },
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          borderBottom: '1px solid rgba(255,255,255,0.1)',
-          mb: { xs: 2, sm: 2.5, md: 3 },
-        }}
-      >
-        <QueueMusic sx={{ fontSize: { xs: 32, sm: 36, md: 40 }, color: '#E53935' }} />
-        <Typography
-          sx={{
-            fontWeight: 800,
-            color: '#fff',
-            letterSpacing: '-0.03em',
-            fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2.125rem' },
-          }}
-        >
-          Your Library
-        </Typography>
-      </Box>
+      <PageHeader title="Your library" meta={!loading ? `${playlists.length} ${playlists.length === 1 ? 'playlist' : 'playlists'}` : null} />
 
       {/* Action Buttons */}
       <Box
         ref={actionButtonsRef}
         sx={{
-          px: { xs: 2, sm: 3, md: 4 },
-          mb: { xs: 2, sm: 3, md: 4 },
+          mb: { xs: 2.5, md: 3.5 },
           display: 'flex',
-          gap: { xs: 1.5, sm: 2 },
+          gap: 1,
           flexWrap: 'wrap',
         }}
       >
@@ -422,37 +277,15 @@ const Library = () => {
       </Box>
 
       {/* Playlists Grid */}
-      <Box sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
+      <Box>
         {loading ? (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: 'repeat(2, 1fr)',
-                sm: 'repeat(3, 1fr)',
-                md: 'repeat(4, 1fr)',
-                lg: 'repeat(5, 1fr)',
-              },
-              gap: { xs: 2, sm: 2.5, md: 3 },
-            }}
-          >
+          <MediaGrid>
             {Array.from({ length: 8 }).map((_, i) => (
               <TVPlaylistSkeleton key={i} />
             ))}
-          </Box>
+          </MediaGrid>
         ) : playlists.length > 0 ? (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: 'repeat(2, 1fr)',
-                sm: 'repeat(3, 1fr)',
-                md: 'repeat(4, 1fr)',
-                lg: 'repeat(5, 1fr)',
-              },
-              gap: { xs: 2, sm: 2.5, md: 3 },
-            }}
-          >
+          <MediaGrid>
             {playlists.map((playlist, index) => (
               <TVPlaylistCard
                 key={playlist.id}
@@ -462,7 +295,7 @@ const Library = () => {
                 cardRef={(el) => playlistNav.registerItem(index, el)}
               />
             ))}
-          </Box>
+          </MediaGrid>
         ) : (
           <Box
             sx={{
@@ -492,7 +325,7 @@ const Library = () => {
           border: '1px solid rgba(255,255,255,0.1)',
         }}
       >
-        <Typography variant="caption" sx={{ color: '#909090', display: 'block', mb: 0.5 }}>
+        <Typography variant="caption" sx={{ color: '#a1a1aa', display: 'block', mb: 0.5 }}>
           Use arrow keys to navigate
         </Typography>
         <Typography variant="caption" sx={{ color: '#fff', fontWeight: 600 }}>
@@ -508,7 +341,7 @@ const Library = () => {
         fullWidth
         PaperProps={{
           sx: {
-            backgroundColor: '#1a1a1a',
+            backgroundColor: '#1c1c21',
             borderRadius: '16px',
             border: '1px solid rgba(255,255,255,0.1)',
           },
@@ -554,7 +387,7 @@ const Library = () => {
                   borderColor: 'rgba(255,255,255,0.3)',
                 },
                 '&.Mui-focused fieldset': {
-                  borderColor: '#E53935',
+                  borderColor: '#ef4444',
                 },
               },
             }}
@@ -584,11 +417,11 @@ const Library = () => {
               py: 1.5,
               cursor: newPlaylistName.trim() ? 'pointer' : 'not-allowed',
               borderRadius: '8px',
-              backgroundColor: newPlaylistName.trim() ? '#E53935' : 'rgba(229,57,53,0.3)',
+              backgroundColor: newPlaylistName.trim() ? '#ef4444' : 'rgba(239,68,68,0.3)',
               opacity: newPlaylistName.trim() ? 1 : 0.5,
               transition: 'all 0.2s ease',
               '&:hover': {
-                backgroundColor: newPlaylistName.trim() ? '#d32f2f' : 'rgba(229,57,53,0.3)',
+                backgroundColor: newPlaylistName.trim() ? '#dc2626' : 'rgba(239,68,68,0.3)',
               },
             }}
           >
@@ -610,7 +443,7 @@ const Library = () => {
           sx={{
             width: '100%',
             fontSize: '1rem',
-            backgroundColor: scanResult?.error ? '#d32f2f' : '#2e7d32',
+            backgroundColor: scanResult?.error ? '#dc2626' : '#2e7d32',
             color: '#fff',
             '& .MuiAlert-icon': {
               color: '#fff',

@@ -73,14 +73,14 @@ const Login = () => {
     <Box
       sx={{
         minHeight: '100vh',
-        backgroundColor: '#0f0f0f',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 4,
+        padding: 3,
+        background: 'radial-gradient(900px 500px at 50% -10%, rgba(239,68,68,0.18), transparent 60%), #0a0a0b',
       }}
     >
-      <Container maxWidth="md">
+      <Container maxWidth="xs" sx={{ maxWidth: "420px !important" }}>
         <Box
           sx={{
             display: 'flex',
@@ -88,25 +88,31 @@ const Login = () => {
             alignItems: 'center',
           }}
         >
-          <Typography
-            component="h1"
-            variant="h2"
+          <Box
             sx={{
-              mb: 2,
-              color: '#FF0000',
-              fontWeight: 'bold',
-              fontSize: '4rem',
+              width: 56,
+              height: 56,
+              borderRadius: '16px',
+              background: 'linear-gradient(135deg, #ef4444 0%, #fb7185 100%)',
+              display: 'grid',
+              placeItems: 'center',
+              mb: 2.5,
+              boxShadow: '0 12px 40px rgba(239,68,68,0.35)',
             }}
           >
+            <GraphicEqRounded sx={{ fontSize: 32, color: '#fff' }} />
+          </Box>
+          <Typography component="h1" sx={{ mb: 0.5, color: '#f4f4f5', fontWeight: 800, fontSize: '1.9rem', letterSpacing: '-0.03em' }}>
             Xandfy
           </Typography>
           <Typography
             component="h2"
             variant="h4"
             sx={{
-              mb: 5,
-              fontSize: '2.5rem',
-              color: '#ffffff',
+              mb: 4,
+              fontSize: '1rem',
+              color: '#a1a1aa',
+              fontWeight: 500,
             }}
           >
             Sign in
@@ -126,7 +132,7 @@ const Login = () => {
               {error}
             </Alert>
           )}
-          <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%', maxWidth: '600px' }}>
+          <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%' }}>
             <TextField
               inputRef={usernameRef}
               margin="normal"
@@ -141,7 +147,7 @@ const Login = () => {
                 '& .MuiInputBase-root': {
                   height: '72px',
                   fontSize: '1.3rem',
-                  backgroundColor: '#1a1a1a',
+                  backgroundColor: '#1c1c21',
                 },
                 '& .MuiInputLabel-root': {
                   fontSize: '1.3rem',
@@ -155,12 +161,12 @@ const Login = () => {
                     borderColor: '#666',
                   },
                   '&.Mui-focused fieldset': {
-                    borderColor: '#FF0000',
+                    borderColor: '#ef4444',
                     borderWidth: '3px',
                   },
                 },
                 '& .MuiInputLabel-root.Mui-focused': {
-                  color: '#FF0000',
+                  color: '#ef4444',
                 },
               }}
               InputProps={{
@@ -187,7 +193,7 @@ const Login = () => {
                 '& .MuiInputBase-root': {
                   height: '72px',
                   fontSize: '1.3rem',
-                  backgroundColor: '#1a1a1a',
+                  backgroundColor: '#1c1c21',
                 },
                 '& .MuiInputLabel-root': {
                   fontSize: '1.3rem',
@@ -201,12 +207,12 @@ const Login = () => {
                     borderColor: '#666',
                   },
                   '&.Mui-focused fieldset': {
-                    borderColor: '#FF0000',
+                    borderColor: '#ef4444',
                     borderWidth: '3px',
                   },
                 },
                 '& .MuiInputLabel-root.Mui-focused': {
-                  color: '#FF0000',
+                  color: '#ef4444',
                 },
               }}
               InputProps={{
@@ -229,7 +235,7 @@ const Login = () => {
                 minHeight: '72px',
                 fontSize: '1.5rem',
                 fontWeight: 'bold',
-                backgroundColor: '#FF0000',
+                backgroundColor: '#ef4444',
                 '&:hover': {
                   backgroundColor: '#cc0000',
                 },
@@ -255,7 +261,7 @@ const Login = () => {
                   color: '#ffffff',
                   textDecoration: 'none',
                   '&:hover': {
-                    color: '#FF0000',
+                    color: '#ef4444',
                   },
                 }}
               >

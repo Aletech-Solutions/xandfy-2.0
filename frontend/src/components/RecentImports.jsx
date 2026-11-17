@@ -4,7 +4,7 @@ import { Box, Typography, LinearProgress } from '@mui/material'
 import { ChevronRight } from '@mui/icons-material'
 import api from '../api/axios'
 
-const COLORS = { completed: '#4CAF50', failed: '#E53935', cancelled: '#9E9E9E' }
+const COLORS = { completed: '#4CAF50', failed: '#ef4444', cancelled: '#9E9E9E' }
 const LABELS = { starting: 'Starting', fetching_metadata: 'Reading list', downloading: 'Downloading', completed: 'Done', failed: 'Failed', cancelled: 'Cancelled' }
 
 // Running and recent imports (kept on the server for 48 h), refreshed every 5 s.
@@ -26,7 +26,7 @@ const RecentImports = () => {
   if (!jobs.length) return null
 
   return (
-    <Box sx={{ mt: 4 }}>
+    <Box sx={{ mt: 5, maxWidth: 720 }}>
       <Typography sx={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', mb: 1.5 }}>
         Recent imports
       </Typography>
@@ -54,7 +54,7 @@ const RecentImports = () => {
               }}
             >
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography noWrap sx={{ color: '#f0f0f0', fontWeight: 600, fontSize: '0.9rem' }}>
+                <Typography noWrap sx={{ color: '#f4f4f5', fontWeight: 600, fontSize: '0.9rem' }}>
                   {j.source_title || j.source_url}
                 </Typography>
                 <Typography noWrap sx={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.78rem' }}>
@@ -67,7 +67,7 @@ const RecentImports = () => {
                   <LinearProgress
                     variant="determinate"
                     value={j.progress || 0}
-                    sx={{ mt: 0.75, height: 4, borderRadius: 2, backgroundColor: '#2a2a2a', '& .MuiLinearProgress-bar': { backgroundColor: '#E53935' } }}
+                    sx={{ mt: 0.75, height: 4, borderRadius: 2, backgroundColor: '#2a2a2a', '& .MuiLinearProgress-bar': { backgroundColor: '#ef4444' } }}
                   />
                 )}
               </Box>

@@ -26,7 +26,34 @@ def get_playlists(
     playlists = db.query(Playlist).filter(
         (Playlist.owner_id == current_user.id) | (Playlist.is_personal == False)
     ).order_by(Playlist.created_at.desc()).offset(skip).limit(limit).all()
-    return playlists
+
+    # Track counts and up to 4 cover images per playlist (for the Library mosaic)
+    ids = [p.id for p in playlists]
+    counts, covers = {}, {}
+    if ids:
+        from sqlalchemy import func
+        counts = dict(
+            db.query(PlaylistTrack.playlist_id, func.count(PlaylistTrack.id))
+            .filter(PlaylistTrack.playlist_id.in_(ids)).group_by(PlaylistTrack.playlist_id).all()
+        )
+        rows = (
+            db.query(PlaylistTrack.playlist_id, Track.id)
+            .join(Track, Track.id == PlaylistTrack.track_id)
+            .filter(PlaylistTrack.playlist_id.in_(ids), Track.thumbnail_path.isnot(None), Track.thumbnail_path != "")
+            .order_by(PlaylistTrack.playlist_id, PlaylistTrack.order_index)
+            .all()
+        )
+        for pid, tid in rows:
+            lst = covers.setdefault(pid, [])
+            if len(lst) < 4:
+                lst.append(tid)
+    return [
+        PlaylistResponse(
+            id=p.id, name=p.name, owner_id=p.owner_id, is_personal=p.is_personal, created_at=p.created_at,
+            track_count=counts.get(p.id, 0), cover_track_ids=covers.get(p.id, []),
+        )
+        for p in playlists
+    ]
 
 
 @router.post("", response_model=PlaylistResponse, status_code=status.HTTP_201_CREATED)

@@ -17,6 +17,9 @@ import {
   PlayArrow,
 } from '@mui/icons-material'
 import { useParams, useNavigate } from 'react-router-dom'
+import { MediaCard, CardSkeleton, MediaGrid, TabPill, PageHeader, SectionTitle, c } from '../components/ui'
+import { thumbUrl } from '../components/ui'
+import { useGridColumns } from '../components/ui'
 import api from '../api/axios'
 import { usePlayer } from '../contexts/PlayerContext'
 import { useTVNavigation } from '../hooks/useTVNavigation'
@@ -66,253 +69,13 @@ const formatViews = (views) => {
   return views
 }
 
-// TV-friendly tab component
-const TVTab = ({ label, icon, count, focused, onClick, tabRef }) => (
-  <Box
-    ref={tabRef}
-    onClick={onClick}
-    tabIndex={0}
-    sx={{
-      px: 4,
-      py: 2,
-      cursor: 'pointer',
-      backgroundColor: focused ? '#E53935' : 'rgba(255,255,255,0.08)',
-      borderRadius: '8px',
-      transition: 'all 0.2s ease',
-      outline: focused ? '3px solid #fff' : 'none',
-      outlineOffset: '2px',
-      transform: focused ? 'scale(1.05)' : 'scale(1)',
-      boxShadow: focused ? '0 4px 20px rgba(229,57,53,0.4)' : 'none',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 1.5,
-      '&:hover': {
-        backgroundColor: focused ? '#E53935' : 'rgba(255,255,255,0.12)',
-      },
-    }}
-  >
-    {icon}
-    <Typography
-      variant="body1"
-      sx={{
-        color: '#fff',
-        fontWeight: focused ? 700 : 500,
-        fontSize: '1.2rem',
-        letterSpacing: '-0.01em',
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {label} ({count})
-    </Typography>
-  </Box>
-)
-
-// TV-friendly content card component
-const TVTrackCard = ({ item, focused, onClick, cardRef }) => {
-  const isVideo = item.media_type === 'video'
-
-  return (
-    <Card
-      ref={cardRef}
-      onClick={onClick}
-      tabIndex={0}
-      sx={{
-        cursor: 'pointer',
-        backgroundColor: '#1a1a1a',
-        border: focused ? '4px solid #E53935' : '4px solid transparent',
-        borderRadius: '12px',
-        transition: 'all 0.2s ease',
-        transform: focused ? 'scale(1.08)' : 'scale(1)',
-        boxShadow: focused
-          ? '0 8px 32px rgba(229,57,53,0.5), 0 0 0 2px rgba(255,255,255,0.3)'
-          : '0 2px 8px rgba(0,0,0,0.3)',
-        outline: 'none',
-        '&:hover': {
-          transform: focused ? 'scale(1.08)' : 'scale(1.02)',
-        },
-      }}
-    >
-      <Box
-        sx={{
-          position: 'relative',
-          paddingTop: isVideo ? '56.25%' : '100%',
-          backgroundColor: '#0a0a0a',
-          overflow: 'hidden',
-          borderRadius: '8px 8px 0 0',
-        }}
-      >
-        {item.thumbnail_path ? (
-          <img
-            loading="lazy"
-            decoding="async"
-            src={getThumbnailUrl(item)}
-            alt={item.title}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-            }}
-          />
-        ) : (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: getGradientForItem(item.id),
-            }}
-          >
-            {isVideo ? (
-              <VideoLibrary sx={{ fontSize: 64, color: 'rgba(255,255,255,0.6)' }} />
-            ) : (
-              <MusicNote sx={{ fontSize: 56, color: 'rgba(255,255,255,0.6)' }} />
-            )}
-          </Box>
-        )}
-
-        {/* Play overlay */}
-        {focused && (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'rgba(0,0,0,0.4)',
-              animation: 'fadeIn 0.2s ease',
-              '@keyframes fadeIn': {
-                from: { opacity: 0 },
-                to: { opacity: 1 },
-              },
-            }}
-          >
-            <PlayArrow
-              sx={{
-                fontSize: 64,
-                color: 'white',
-                filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))',
-              }}
-            />
-          </Box>
-        )}
-
-        {/* Resolution badge for videos */}
-        {isVideo && item.resolution && (
-          <Chip
-            label={item.resolution}
-            size="small"
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              right: 10,
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              backdropFilter: 'blur(4px)',
-              color: 'white',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              height: 28,
-            }}
-          />
-        )}
-
-        {/* Duration badge */}
-        {item.duration && (
-          <Chip
-            label={formatDuration(item.duration)}
-            size="small"
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              left: 10,
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              backdropFilter: 'blur(4px)',
-              color: 'white',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              height: 26,
-            }}
-          />
-        )}
-      </Box>
-
-      <CardContent sx={{ p: '16px !important' }}>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: 700,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            color: '#f0f0f0',
-            letterSpacing: '-0.02em',
-            lineHeight: 1.3,
-            mb: 0.5,
-            minHeight: '2.6em',
-          }}
-        >
-          {item.title}
-        </Typography>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{
-            fontSize: '0.95rem',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {item.artist?.name || item.channel?.name || 'Unknown'}
-        </Typography>
-        {item.views && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontSize: '0.85rem', display: 'block', mt: 0.5 }}
-          >
-            {formatViews(item.views)} views
-          </Typography>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-// Loading skeleton for TV cards
-const TVCardSkeleton = () => (
-  <Box>
-    <Skeleton
-      variant="rectangular"
-      sx={{
-        paddingTop: '100%',
-        borderRadius: '12px',
-        backgroundColor: 'rgba(255,255,255,0.05)',
-      }}
-    />
-    <Skeleton
-      variant="text"
-      width="90%"
-      height={32}
-      sx={{ mt: 2, backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-    <Skeleton
-      variant="text"
-      width="60%"
-      height={24}
-      sx={{ backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-  </Box>
-)
+// Shared, restyled building blocks (components/ui)
+const TVTab = (p) => <TabPill {...p} />
+const TVTrackCard = ({ item, ...p }) => <MediaCard item={item} aspect="video" {...p} />
+const TVCardSkeleton = () => <CardSkeleton aspect="video" />
 
 const Channel = () => {
+  const gridColumns = useGridColumns()
   const { id } = useParams()
   const navigate = useNavigate()
   const [channel, setChannel] = useState(null)
@@ -397,7 +160,7 @@ const Channel = () => {
 
   // Track grid navigation (4 items per row)
   const trackNav = useTVNavigation({
-    itemsPerRow: 4,
+    itemsPerRow: gridColumns,
     totalItems: currentTracks.length,
     onSelect: (index) => handlePlay(currentTracks[index]),
     enabled: navigationMode === 'tracks',
@@ -480,10 +243,10 @@ const Channel = () => {
           justifyContent: 'center',
           alignItems: 'center',
           minHeight: '100vh',
-          backgroundColor: '#0f0f0f',
+          backgroundColor: 'transparent',
         }}
       >
-        <CircularProgress sx={{ color: '#E53935' }} />
+        <CircularProgress sx={{ color: '#ef4444' }} />
       </Box>
     )
   }
@@ -493,7 +256,7 @@ const Channel = () => {
       <Box
         sx={{
           minHeight: '100vh',
-          backgroundColor: '#0f0f0f',
+          backgroundColor: 'transparent',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -501,7 +264,7 @@ const Channel = () => {
           px: 4,
         }}
       >
-        <Typography variant="h5" sx={{ color: '#E53935', mb: 3, fontSize: '1.5rem' }}>
+        <Typography variant="h5" sx={{ color: '#ef4444', mb: 3, fontSize: '1.5rem' }}>
           {error || 'Channel not found'}
         </Typography>
         <Button
@@ -513,9 +276,9 @@ const Channel = () => {
             px: 4,
             fontSize: '1.2rem',
             fontWeight: 700,
-            backgroundColor: '#E53935',
+            backgroundColor: '#ef4444',
             '&:hover': {
-              backgroundColor: '#c62828',
+              backgroundColor: '#dc2626',
             },
           }}
         >
@@ -528,145 +291,107 @@ const Channel = () => {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
-        backgroundColor: '#0f0f0f',
         pb: { xs: 15, sm: 14 },
       }}
     >
-      {/* Channel Banner */}
+      {/* Channel header: soft banner from the cover art, avatar, name, subscribe */}
       <Box
         sx={{
-          height: 280,
-          background: getGradientForItem(channel.id),
           position: 'relative',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          mb: 4,
-          borderBottom: '4px solid rgba(255,255,255,0.1)',
+          height: { xs: 120, md: 200 },
+          borderRadius: '20px',
+          overflow: 'hidden',
+          mb: { xs: -5, md: -7 },
+          background: channel.cover_track_id ? c.surface2 : getGradientForItem(channel.id),
         }}
       >
-        <VideoLibrary
-          sx={{
-            fontSize: 120,
-            color: 'rgba(255, 255, 255, 0.9)',
-          }}
-        />
-
-        {/* Subscribed Badge */}
-        {channel.is_subscribed && (
-          <Chip
-            icon={<CheckCircle sx={{ color: 'white !important', fontSize: 24 }} />}
-            label="Subscribed"
-            sx={{
-              position: 'absolute',
-              top: 24,
-              right: 24,
-              backgroundColor: '#FF0000',
-              color: 'white',
-              fontWeight: 700,
-              fontSize: '1.1rem',
-              height: 42,
-              px: 2,
-            }}
+        {channel.cover_track_id && (
+          <img
+            alt=""
+            src={thumbUrl(channel.cover_track_id, 640)}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(28px) saturate(1.3)', transform: 'scale(1.3)', opacity: 0.75 }}
           />
         )}
+        <Box sx={{ position: 'absolute', inset: 0, background: `linear-gradient(180deg, rgba(10,10,11,0) 30%, ${c.bg} 100%)` }} />
       </Box>
 
-      {/* Channel Info & Subscribe Button */}
-      <Box sx={{ px: 4, mb: 4 }}>
-        <Box sx={{ display: 'flex', gap: 4, alignItems: 'flex-start' }}>
-          <Box sx={{ flex: 1 }}>
-            <Typography
-              variant="h3"
-              sx={{
-                fontWeight: 800,
-                color: '#fff',
-                mb: 2,
-                letterSpacing: '-0.03em',
-              }}
-            >
-              {channel.name}
-            </Typography>
-
-            {channel.description && (
-              <Typography
-                variant="h6"
-                color="text.secondary"
-                sx={{
-                  mb: 3,
-                  fontSize: '1.2rem',
-                  lineHeight: 1.5,
-                }}
-              >
-                {channel.description}
-              </Typography>
-            )}
-
-            {/* Stats */}
-            <Box sx={{ display: 'flex', gap: 4, color: '#909090' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <PeopleIcon sx={{ fontSize: 32 }} />
-                <Typography variant="h6" sx={{ fontSize: '1.2rem', fontWeight: 600 }}>
-                  {channel.subscriber_count} {channel.subscriber_count === 1 ? 'subscriber' : 'subscribers'}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <MusicNote sx={{ fontSize: 32 }} />
-                <Typography variant="h6" sx={{ fontSize: '1.2rem', fontWeight: 600 }}>
-                  {channel.track_count} {channel.track_count === 1 ? 'track' : 'tracks'}
-                </Typography>
-              </Box>
-            </Box>
-          </Box>
-
-          {/* Subscribe Button */}
-          <Button
-            ref={subscribeButtonRef}
-            variant={channel.is_subscribed ? "outlined" : "contained"}
-            size="large"
-            onClick={channel.is_subscribed ? handleUnsubscribe : handleSubscribe}
-            tabIndex={0}
-            sx={{
-              textTransform: 'none',
-              fontWeight: 700,
-              fontSize: '1.3rem',
-              minWidth: 200,
-              minHeight: 64,
-              px: 4,
-              backgroundColor: channel.is_subscribed ? 'transparent' : '#E53935',
-              borderColor: channel.is_subscribed ? '#E53935' : 'transparent',
-              borderWidth: 3,
-              color: 'white',
-              transition: 'all 0.2s ease',
-              outline: navigationMode === 'header' ? '3px solid #fff' : 'none',
-              outlineOffset: '2px',
-              transform: navigationMode === 'header' ? 'scale(1.05)' : 'scale(1)',
-              boxShadow: navigationMode === 'header'
-                ? '0 4px 20px rgba(229,57,53,0.4)'
-                : 'none',
-              '&:hover': {
-                backgroundColor: channel.is_subscribed ? 'rgba(229,57,53,0.1)' : '#c62828',
-                borderColor: '#E53935',
-              },
-            }}
-          >
-            {channel.is_subscribed ? 'Unsubscribe' : 'Subscribe'}
-          </Button>
+      <Box
+        sx={{
+          position: 'relative',
+          display: 'flex',
+          alignItems: { xs: 'flex-start', sm: 'flex-end' },
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: { xs: 2, sm: 3 },
+          px: { xs: 1, md: 3 },
+          mb: { xs: 3, md: 4 },
+        }}
+      >
+        <Box
+          sx={{
+            width: { xs: 88, md: 128 },
+            height: { xs: 88, md: 128 },
+            borderRadius: '50%',
+            overflow: 'hidden',
+            flexShrink: 0,
+            border: `4px solid ${c.bg}`,
+            backgroundColor: c.surface2,
+            display: 'grid',
+            placeItems: 'center',
+          }}
+        >
+          {channel.cover_track_id ? (
+            <img alt="" src={thumbUrl(channel.cover_track_id, 320)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <VideoLibrary sx={{ fontSize: 44, color: c.text3 }} />
+          )}
         </Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography component="h1" sx={{ fontSize: { xs: 26, md: 36 }, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1, color: c.text, wordBreak: 'break-word' }}>
+            {channel.name}
+          </Typography>
+          <Typography sx={{ mt: 0.75, fontSize: 14, color: c.text2 }}>
+            {channel.subscriber_count} {channel.subscriber_count === 1 ? 'subscriber' : 'subscribers'} · {channel.track_count}{' '}
+            {channel.track_count === 1 ? 'item' : 'items'}
+          </Typography>
+          {channel.description && !/^Channel for /.test(channel.description) && (
+            <Typography sx={{ mt: 1, fontSize: 14, color: c.text2, maxWidth: 680 }}>{channel.description}</Typography>
+          )}
+        </Box>
+        <Button
+          ref={subscribeButtonRef}
+          variant={channel.is_subscribed ? 'outlined' : 'contained'}
+          onClick={channel.is_subscribed ? handleUnsubscribe : handleSubscribe}
+          startIcon={channel.is_subscribed ? <CheckCircle /> : null}
+          tabIndex={0}
+          sx={{
+            height: 42,
+            px: 2.5,
+            fontSize: 14.5,
+            color: channel.is_subscribed ? c.text : '#0a0a0b',
+            backgroundColor: channel.is_subscribed ? 'transparent' : c.text,
+            borderColor: c.borderStrong,
+            '&:hover': { backgroundColor: channel.is_subscribed ? 'rgba(255,255,255,0.06)' : '#fff', borderColor: c.borderStrong },
+            outline: navigationMode === 'header' ? `2px solid ${c.focus}` : 'none',
+            outlineOffset: 3,
+          }}
+        >
+          {channel.is_subscribed ? 'Subscribed' : 'Subscribe'}
+        </Button>
       </Box>
 
       {/* Tabs */}
       <Box
         sx={{
-          px: 4,
-          mb: 4,
+          mb: { xs: 2.5, md: 3 },
           display: 'flex',
-          gap: 2,
+          gap: 1,
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
         }}
       >
         {tabs.map((tab, index) => (
           <TVTab
+            selected={currentTab === index}
             key={index}
             label={tab.label}
             icon={tab.icon}
@@ -682,15 +407,9 @@ const Channel = () => {
       </Box>
 
       {/* Track Grid */}
-      <Box sx={{ px: 4 }}>
+      <Box>
         {currentTracks.length > 0 ? (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 3,
-            }}
-          >
+          <MediaGrid aspect="video">
             {currentTracks.map((track, index) => (
               <TVTrackCard
                 key={`${track.id}-${index}`}
@@ -700,7 +419,7 @@ const Channel = () => {
                 cardRef={(el) => trackNav.registerItem(index, el)}
               />
             ))}
-          </Box>
+          </MediaGrid>
         ) : (
           <Box
             sx={{
@@ -741,7 +460,7 @@ const Channel = () => {
           border: '1px solid rgba(255,255,255,0.1)',
         }}
       >
-        <Typography variant="caption" sx={{ color: '#909090', display: 'block', mb: 0.5 }}>
+        <Typography variant="caption" sx={{ color: '#a1a1aa', display: 'block', mb: 0.5 }}>
           {navigationMode === 'header'
             ? 'Press ↓ to navigate tabs'
             : navigationMode === 'tabs'

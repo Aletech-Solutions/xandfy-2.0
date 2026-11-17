@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { MediaCard, CardSkeleton, MediaGrid, c, focusRing, thumbUrl, useGridColumns } from '../components/ui'
 import {
   Box,
   Typography,
@@ -65,283 +66,37 @@ const formatViews = (views) => {
   return views
 }
 
-// TV-friendly action button component
+// Shared, restyled building blocks (components/ui)
 const TVActionButton = ({ icon, label, onClick, disabled, focused, buttonRef, variant = 'outlined' }) => (
-  <Button
+  <Box
     ref={buttonRef}
-    variant={variant}
-    startIcon={icon}
-    onClick={onClick}
-    disabled={disabled}
+    onClick={disabled ? undefined : onClick}
     tabIndex={0}
+    role="button"
+    onKeyDown={(e) => !disabled && e.key === 'Enter' && onClick?.()}
     sx={{
-      minHeight: 64,
-      px: 4,
-      fontSize: '1.2rem',
-      fontWeight: 600,
-      backgroundColor: variant === 'contained' ? '#E53935' : 'rgba(255,255,255,0.08)',
-      border: focused ? '4px solid #E53935' : variant === 'outlined' ? '2px solid rgba(255,255,255,0.2)' : 'none',
-      borderRadius: '12px',
-      color: '#fff',
-      transition: 'all 0.2s ease',
-      transform: focused ? 'scale(1.05)' : 'scale(1)',
-      boxShadow: focused
-        ? '0 8px 32px rgba(229,57,53,0.5), 0 0 0 2px rgba(255,255,255,0.3)'
-        : '0 2px 8px rgba(0,0,0,0.3)',
-      outline: 'none',
-      '&:hover': {
-        backgroundColor: variant === 'contained' ? '#D32F2F' : 'rgba(255,255,255,0.12)',
-        transform: focused ? 'scale(1.05)' : 'scale(1.02)',
-      },
-      '&:disabled': {
-        backgroundColor: 'rgba(255,255,255,0.05)',
-        color: 'rgba(255,255,255,0.3)',
-        border: 'none',
-      },
+      display: 'inline-flex', alignItems: 'center', gap: 1, height: variant === 'contained' ? 48 : 40,
+      px: variant === 'contained' ? 2.75 : 1.75, borderRadius: '999px', cursor: disabled ? 'default' : 'pointer',
+      backgroundColor: variant === 'contained' ? c.accent : c.surface2,
+      border: `1px solid ${variant === 'contained' ? c.accent : c.border}`,
+      color: '#fff', fontSize: variant === 'contained' ? 15 : 14, fontWeight: 600, opacity: disabled ? 0.4 : 1,
+      transition: 'background-color .15s ease',
+      '&:hover': { backgroundColor: disabled ? undefined : variant === 'contained' ? c.accentHover : c.surface3 },
+      '& svg': { fontSize: '20px !important' },
+      ...focusRing(focused),
     }}
   >
+    {icon}
     {label}
-  </Button>
-)
-
-// TV-friendly track card component
-const TVTrackCard = ({ track, focused, onClick, onDelete, cardRef }) => {
-  const isVideo = track.media_type === 'video'
-
-  return (
-    <Card
-      ref={cardRef}
-      onClick={onClick}
-      tabIndex={0}
-      sx={{
-        cursor: 'pointer',
-        backgroundColor: '#1a1a1a',
-        border: focused ? '4px solid #E53935' : '4px solid transparent',
-        borderRadius: '12px',
-        transition: 'all 0.2s ease',
-        transform: focused ? 'scale(1.08)' : 'scale(1)',
-        boxShadow: focused
-          ? '0 8px 32px rgba(229,57,53,0.5), 0 0 0 2px rgba(255,255,255,0.3)'
-          : '0 2px 8px rgba(0,0,0,0.3)',
-        outline: 'none',
-        position: 'relative',
-        '&:hover': {
-          transform: focused ? 'scale(1.08)' : 'scale(1.02)',
-        },
-      }}
-    >
-      <Box
-        sx={{
-          position: 'relative',
-          paddingTop: isVideo ? '56.25%' : '100%',
-          backgroundColor: '#0a0a0a',
-          overflow: 'hidden',
-          borderRadius: '8px 8px 0 0',
-        }}
-      >
-        {track.thumbnail_path ? (
-          <img
-            loading="lazy"
-            decoding="async"
-            src={getThumbnailUrl(track)}
-            alt={track.title}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-            }}
-          />
-        ) : (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: getGradient(track.id),
-            }}
-          >
-            {isVideo ? (
-              <VideoLibrary sx={{ fontSize: 64, color: 'rgba(255,255,255,0.6)' }} />
-            ) : (
-              <MusicNote sx={{ fontSize: 56, color: 'rgba(255,255,255,0.6)' }} />
-            )}
-          </Box>
-        )}
-
-        {/* Play overlay */}
-        {focused && (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'rgba(0,0,0,0.4)',
-              animation: 'fadeIn 0.2s ease',
-              '@keyframes fadeIn': {
-                from: { opacity: 0 },
-                to: { opacity: 1 },
-              },
-            }}
-          >
-            <PlayArrow
-              sx={{
-                fontSize: 64,
-                color: 'white',
-                filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))',
-              }}
-            />
-          </Box>
-        )}
-
-        {/* Resolution badge for videos */}
-        {isVideo && track.resolution && (
-          <Chip
-            label={track.resolution}
-            size="small"
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              right: 10,
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              backdropFilter: 'blur(4px)',
-              color: 'white',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              height: 28,
-            }}
-          />
-        )}
-
-        {/* Duration badge */}
-        {track.duration && (
-          <Chip
-            label={formatDuration(track.duration)}
-            size="small"
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              left: 10,
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              backdropFilter: 'blur(4px)',
-              color: 'white',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              height: 26,
-            }}
-          />
-        )}
-
-        {/* Delete button overlay - only visible when focused */}
-        {focused && onDelete && (
-          <Box
-            sx={{
-              position: 'absolute',
-              top: 10,
-              right: 10,
-            }}
-          >
-            <Button
-              onClick={(e) => {
-                e.stopPropagation()
-                onDelete(track.id)
-              }}
-              variant="contained"
-              sx={{
-                minWidth: 'auto',
-                width: 48,
-                height: 48,
-                backgroundColor: 'rgba(229,57,53,0.9)',
-                backdropFilter: 'blur(4px)',
-                '&:hover': {
-                  backgroundColor: '#E53935',
-                },
-              }}
-            >
-              <DeleteIcon sx={{ fontSize: 24 }} />
-            </Button>
-          </Box>
-        )}
-      </Box>
-
-      <CardContent sx={{ p: '16px !important' }}>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: 700,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            color: '#f0f0f0',
-            letterSpacing: '-0.02em',
-            lineHeight: 1.3,
-            mb: 0.5,
-            minHeight: '2.6em',
-          }}
-        >
-          {track.title}
-        </Typography>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{
-            fontSize: '0.95rem',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {track.artist?.name || track.channel?.name || 'Unknown'}
-        </Typography>
-        {track.views && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontSize: '0.85rem', display: 'block', mt: 0.5 }}
-          >
-            {formatViews(track.views)} views
-          </Typography>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-// Loading skeleton for TV cards
-const TVCardSkeleton = () => (
-  <Box>
-    <Skeleton
-      variant="rectangular"
-      sx={{
-        paddingTop: '100%',
-        borderRadius: '12px',
-        backgroundColor: 'rgba(255,255,255,0.05)',
-      }}
-    />
-    <Skeleton
-      variant="text"
-      width="90%"
-      height={32}
-      sx={{ mt: 2, backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-    <Skeleton
-      variant="text"
-      width="60%"
-      height={24}
-      sx={{ backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
   </Box>
 )
+const TVTrackCard = ({ track, onDelete, ...p }) => (
+  <MediaCard item={track} aspect="video" onDelete={onDelete ? () => onDelete(track.id) : undefined} {...p} />
+)
+const TVCardSkeleton = () => <CardSkeleton aspect="video" />
 
 const Playlist = () => {
+  const gridColumns = useGridColumns()
   const { id } = useParams()
   const navigate = useNavigate()
   const [playlist, setPlaylist] = useState(null)
@@ -462,7 +217,7 @@ const Playlist = () => {
 
   // Tracks grid navigation (4 items per row)
   const tracksNav = useTVNavigation({
-    itemsPerRow: 4,
+    itemsPerRow: gridColumns,
     totalItems: playlist?.tracks?.length || 0,
     onSelect: (index) => handlePlay(playlist.tracks[index]),
     enabled: navigationMode === 'tracks',
@@ -490,42 +245,49 @@ const Playlist = () => {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
-        backgroundColor: '#0f0f0f',
         pb: { xs: 15, sm: 14 },
       }}
     >
-      {/* TV Header with Playlist Icon */}
-      <Box
-        sx={{
-          px: 4,
-          py: 3,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          borderBottom: '1px solid rgba(255,255,255,0.1)',
-          mb: 3,
-        }}
-      >
-        <QueueMusic sx={{ fontSize: 40, color: '#E53935' }} />
-        <Box sx={{ flex: 1 }}>
-          <Typography
-            variant="h4"
-            sx={{
-              fontWeight: 800,
-              color: '#fff',
-              letterSpacing: '-0.03em',
-            }}
-          >
-            {loading ? 'Loading...' : playlist?.name || 'Playlist not found'}
+      {/* Playlist header: artwork mosaic, name, count and length */}
+      <Box sx={{ display: 'flex', alignItems: { xs: 'flex-start', sm: 'flex-end' }, flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 2, md: 3 }, mb: { xs: 3, md: 4 } }}>
+        <Box
+          sx={{
+            width: { xs: 140, md: 184 },
+            aspectRatio: '1 / 1',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            flexShrink: 0,
+            backgroundColor: c.surface2,
+            boxShadow: '0 18px 50px rgba(0,0,0,0.5)',
+            display: 'grid',
+            gridTemplateColumns: (playlist?.tracks || []).filter((x) => x.thumbnail_path).length >= 4 ? '1fr 1fr' : '1fr',
+            placeItems: (playlist?.tracks || []).filter((x) => x.thumbnail_path).length ? 'stretch' : 'center',
+          }}
+        >
+          {(playlist?.tracks || []).filter((x) => x.thumbnail_path).length ? (
+            ((playlist?.tracks || []).filter((x) => x.thumbnail_path).length >= 4 ? (playlist?.tracks || []).filter((x) => x.thumbnail_path).slice(0, 4) : (playlist?.tracks || []).filter((x) => x.thumbnail_path).slice(0, 1)).map((x) => (
+              <img key={x.id} alt="" src={thumbUrl(x.id, 320)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            ))
+          ) : (
+            <QueueMusic sx={{ fontSize: 56, color: c.text3 }} />
+          )}
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: c.text2, mb: 0.5 }}>
+            Playlist
+          </Typography>
+          <Typography component="h1" sx={{ fontSize: { xs: 28, md: 44 }, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05, color: c.text, wordBreak: 'break-word' }}>
+            {loading ? 'Loading…' : playlist?.name || 'Playlist not found'}
           </Typography>
           {!loading && playlist && (
-            <Typography
-              variant="body1"
-              color="text.secondary"
-              sx={{ mt: 0.5, fontSize: '1.1rem' }}
-            >
-              {playlist.tracks?.length || 0} tracks
+            <Typography sx={{ mt: 0.75, fontSize: 14, color: c.text2 }}>
+              {playlist.tracks?.length || 0} {(playlist.tracks?.length || 0) === 1 ? 'item' : 'items'}
+              {(() => {
+                const secs = (playlist.tracks || []).reduce((a, x) => a + (x.duration || 0), 0)
+                if (!secs) return ''
+                const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60)
+                return ` · ${h ? `${h} h ` : ''}${m} min`
+              })()}
             </Typography>
           )}
         </Box>
@@ -533,7 +295,7 @@ const Playlist = () => {
 
       {/* Loading State */}
       {loading ? (
-        <Box sx={{ px: 4 }}>
+        <Box>
           <Box sx={{ display: 'flex', gap: 2, mb: 4 }}>
             {Array.from({ length: 3 }).map((_, i) => (
               <Skeleton
@@ -545,17 +307,11 @@ const Playlist = () => {
               />
             ))}
           </Box>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 3,
-            }}
-          >
+          <MediaGrid aspect="video">
             {Array.from({ length: 12 }).map((_, i) => (
               <TVCardSkeleton key={i} />
             ))}
-          </Box>
+          </MediaGrid>
         </Box>
       ) : !playlist ? (
         <Box
@@ -565,7 +321,7 @@ const Playlist = () => {
           }}
         >
           <QueueMusic sx={{ fontSize: 100, color: '#303030', mb: 3 }} />
-          <Typography variant="h5" sx={{ color: '#909090', fontSize: '1.5rem', mb: 1 }}>
+          <Typography variant="h5" sx={{ color: '#a1a1aa', fontSize: '1.5rem', mb: 1 }}>
             Playlist not found
           </Typography>
           <Typography variant="body1" sx={{ color: '#606060', fontSize: '1.1rem' }}>
@@ -578,11 +334,11 @@ const Playlist = () => {
           <Box
             ref={actionButtonsRef}
             sx={{
-              px: 4,
-              mb: 4,
+              mb: { xs: 3, md: 4 },
               display: 'flex',
-              gap: 2,
+              gap: 1,
               flexWrap: 'wrap',
+              alignItems: 'center',
             }}
           >
             {actionButtons.map((button, index) => (
@@ -601,14 +357,8 @@ const Playlist = () => {
 
           {/* Tracks Grid */}
           {playlist.tracks && playlist.tracks.length > 0 ? (
-            <Box sx={{ px: 4 }}>
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: 3,
-                }}
-              >
+            <Box>
+              <MediaGrid aspect="video">
                 {playlist.tracks.map((track, index) => (
                   <TVTrackCard
                     key={`${track.id}-${index}`}
@@ -619,7 +369,7 @@ const Playlist = () => {
                     cardRef={(el) => tracksNav.registerItem(index, el)}
                   />
                 ))}
-              </Box>
+              </MediaGrid>
             </Box>
           ) : (
             <Box
@@ -648,7 +398,7 @@ const Playlist = () => {
         fullWidth
         PaperProps={{
           sx: {
-            backgroundColor: '#1a1a1a',
+            backgroundColor: '#1c1c21',
             borderRadius: '16px',
           },
         }}
@@ -666,12 +416,12 @@ const Playlist = () => {
             autoFocus
             sx={{
               '& .MuiInputBase-root': {
-                backgroundColor: '#0a0a0a',
+                backgroundColor: 'transparent',
                 color: '#fff',
                 fontSize: '1.2rem',
               },
               '& .MuiInputLabel-root': {
-                color: '#909090',
+                color: '#a1a1aa',
                 fontSize: '1.1rem',
               },
               '& .MuiOutlinedInput-notchedOutline': {
@@ -687,7 +437,7 @@ const Playlist = () => {
               minHeight: 48,
               px: 3,
               fontSize: '1.1rem',
-              color: '#909090',
+              color: '#a1a1aa',
             }}
           >
             Cancel
@@ -700,7 +450,7 @@ const Playlist = () => {
               minHeight: 48,
               px: 4,
               fontSize: '1.1rem',
-              backgroundColor: '#E53935',
+              backgroundColor: '#ef4444',
               '&:hover': {
                 backgroundColor: '#D32F2F',
               },
@@ -725,7 +475,7 @@ const Playlist = () => {
           border: '1px solid rgba(255,255,255,0.1)',
         }}
       >
-        <Typography variant="caption" sx={{ color: '#909090', display: 'block', mb: 0.5 }}>
+        <Typography variant="caption" sx={{ color: '#a1a1aa', display: 'block', mb: 0.5 }}>
           {navigationMode === 'actions'
             ? 'Press ↓ to navigate tracks • ←/→ to switch actions'
             : 'Press ↑/↓/←/→ to navigate • ESC to go back'}

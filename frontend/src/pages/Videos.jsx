@@ -23,8 +23,11 @@ import {
   NavigateBefore,
   NavigateNext,
   CloudUpload as UploadIcon,
+  SmartDisplayRounded,
+  GraphicEqRounded,
 } from '@mui/icons-material'
 import { useNavigate } from 'react-router-dom'
+import { MediaCard, CardSkeleton, MediaGrid, ControlButton, PaginationButton, PageHeader, Dot, c } from '../components/ui'
 import api from '../api/axios'
 import { useTVNavigation } from '../hooks/useTVNavigation'
 import UploadModal from '../components/UploadModal'
@@ -58,291 +61,11 @@ const gradients = [
 
 const getGradient = (id) => gradients[id % gradients.length]
 
-// TV-friendly control button component
-const TVControlButton = ({ label, value, focused, onClick, buttonRef, icon: Icon }) => (
-  <Box
-    ref={buttonRef}
-    onClick={onClick}
-    tabIndex={0}
-    sx={{
-      px: { xs: 2, sm: 2.5, md: 3 },
-      py: { xs: 1.25, sm: 1.5 },
-      cursor: 'pointer',
-      backgroundColor: focused ? '#E53935' : 'rgba(255,255,255,0.08)',
-      borderRadius: '8px',
-      transition: 'all 0.2s ease',
-      border: focused ? '4px solid #fff' : '4px solid transparent',
-      transform: focused ? 'scale(1.05)' : 'scale(1)',
-      boxShadow: focused ? '0 4px 20px rgba(229,57,53,0.5)' : 'none',
-      outline: 'none',
-      display: 'flex',
-      alignItems: 'center',
-      gap: { xs: 1, sm: 1.5 },
-      minWidth: { xs: 120, sm: 140, md: 150 },
-      '&:hover': {
-        backgroundColor: focused ? '#E53935' : 'rgba(255,255,255,0.12)',
-      },
-    }}
-  >
-    {Icon && <Icon sx={{ fontSize: { xs: 18, sm: 20 }, color: '#fff' }} />}
-    <Box>
-      <Typography
-        variant="caption"
-        sx={{
-          color: focused ? 'rgba(255,255,255,0.8)' : '#909090',
-          fontSize: { xs: '0.65rem', sm: '0.7rem' },
-          fontWeight: 500,
-          display: 'block',
-          lineHeight: 1.2,
-          mb: 0.25,
-        }}
-      >
-        {label}
-      </Typography>
-      <Typography
-        variant="body2"
-        sx={{
-          color: '#fff',
-          fontWeight: focused ? 700 : 600,
-          fontSize: { xs: '0.85rem', sm: '0.9rem', md: '0.95rem' },
-          letterSpacing: '-0.01em',
-        }}
-      >
-        {value}
-      </Typography>
-    </Box>
-  </Box>
-)
-
-// TV-friendly video card component
-const TVVideoCard = ({ video, focused, onClick, cardRef, onDelete }) => (
-  <Card
-    ref={cardRef}
-    onClick={onClick}
-    tabIndex={0}
-    sx={{
-      cursor: 'pointer',
-      backgroundColor: '#1a1a1a',
-      border: focused ? '4px solid #E53935' : '4px solid transparent',
-      borderRadius: '12px',
-      transition: 'all 0.2s ease',
-      transform: focused ? 'scale(1.08)' : 'scale(1)',
-      boxShadow: focused
-        ? '0 8px 32px rgba(229,57,53,0.5), 0 0 0 2px rgba(255,255,255,0.3)'
-        : '0 2px 8px rgba(0,0,0,0.3)',
-      outline: 'none',
-      position: 'relative',
-      '&:hover': {
-        transform: focused ? 'scale(1.08)' : 'scale(1.02)',
-      },
-    }}
-  >
-    <Box
-      sx={{
-        position: 'relative',
-        paddingTop: '56.25%',
-        backgroundColor: '#0a0a0a',
-        overflow: 'hidden',
-        borderRadius: '8px 8px 0 0',
-      }}
-    >
-      {video.thumbnail_path ? (
-        <img
-          loading="lazy"
-          decoding="async"
-          src={getThumbnailUrl(video)}
-          alt={video.title}
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-          }}
-        />
-      ) : (
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: getGradient(video.id),
-          }}
-        >
-          <VideoLibrary sx={{ fontSize: { xs: 48, sm: 56, md: 64 }, color: 'rgba(255,255,255,0.6)' }} />
-        </Box>
-      )}
-
-      {/* Play overlay */}
-      {focused && (
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: 'rgba(0,0,0,0.4)',
-            animation: 'fadeIn 0.2s ease',
-            '@keyframes fadeIn': {
-              from: { opacity: 0 },
-              to: { opacity: 1 },
-            },
-          }}
-        >
-          <PlayArrow
-            sx={{
-              fontSize: 64,
-              color: 'white',
-              filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))',
-            }}
-          />
-        </Box>
-      )}
-
-      {/* Duration badge */}
-      {video.duration && (
-        <Chip
-          label={formatDuration(video.duration)}
-          size="small"
-          sx={{
-            position: 'absolute',
-            bottom: 10,
-            left: 10,
-            backgroundColor: 'rgba(0,0,0,0.8)',
-            backdropFilter: 'blur(4px)',
-            color: 'white',
-            fontWeight: 600,
-            fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
-            height: { xs: 22, sm: 24, md: 26 },
-          }}
-        />
-      )}
-
-      {/* Resolution badge */}
-      {video.resolution && (
-        <Chip
-          label={video.resolution}
-          size="small"
-          sx={{
-            position: 'absolute',
-            top: 10,
-            right: 10,
-            backgroundColor: 'rgba(229,57,53,0.9)',
-            backdropFilter: 'blur(4px)',
-            color: 'white',
-            fontWeight: 700,
-            fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' },
-            height: { xs: 22, sm: 24, md: 26 },
-          }}
-        />
-      )}
-    </Box>
-
-    <CardContent sx={{ p: { xs: '12px !important', sm: '14px !important', md: '16px !important' } }}>
-      <Typography
-        variant="body1"
-        sx={{
-          fontWeight: 700,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          color: '#f0f0f0',
-          letterSpacing: '-0.02em',
-          lineHeight: 1.3,
-          mb: 0.5,
-          minHeight: '2.6em',
-          fontSize: { xs: '0.85rem', sm: '0.95rem', md: '1rem' },
-        }}
-      >
-        {video.title}
-      </Typography>
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{
-          fontSize: { xs: '0.75rem', sm: '0.85rem', md: '0.95rem' },
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {video.artist?.name || 'Unknown Artist'}
-      </Typography>
-    </CardContent>
-  </Card>
-)
-
-// Loading skeleton for TV cards
-const TVCardSkeleton = () => (
-  <Box>
-    <Skeleton
-      variant="rectangular"
-      sx={{
-        paddingTop: '56.25%',
-        borderRadius: '12px',
-        backgroundColor: 'rgba(255,255,255,0.05)',
-      }}
-    />
-    <Skeleton
-      variant="text"
-      width="90%"
-      height={32}
-      sx={{ mt: 2, backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-    <Skeleton
-      variant="text"
-      width="60%"
-      height={24}
-      sx={{ backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-  </Box>
-)
-
-// TV-friendly pagination button
-const TVPaginationButton = ({ label, focused, onClick, buttonRef, disabled, icon: Icon }) => (
-  <Box
-    ref={buttonRef}
-    onClick={disabled ? undefined : onClick}
-    tabIndex={disabled ? -1 : 0}
-    sx={{
-      px: { xs: 2, sm: 2.5 },
-      py: { xs: 1.25, sm: 1.5 },
-      cursor: disabled ? 'not-allowed' : 'pointer',
-      backgroundColor: focused && !disabled ? '#E53935' : 'rgba(255,255,255,0.08)',
-      borderRadius: '8px',
-      transition: 'all 0.2s ease',
-      border: focused && !disabled ? '4px solid #fff' : '4px solid transparent',
-      transform: focused && !disabled ? 'scale(1.05)' : 'scale(1)',
-      boxShadow: focused && !disabled ? '0 4px 20px rgba(229,57,53,0.5)' : 'none',
-      outline: 'none',
-      display: 'flex',
-      alignItems: 'center',
-      gap: 1,
-      opacity: disabled ? 0.3 : 1,
-      '&:hover': {
-        backgroundColor: !disabled && (focused ? '#E53935' : 'rgba(255,255,255,0.12)'),
-      },
-    }}
-  >
-    {Icon && <Icon sx={{ fontSize: { xs: 18, sm: 20 }, color: '#fff' }} />}
-    <Typography
-      variant="body2"
-      sx={{
-        color: '#fff',
-        fontWeight: focused && !disabled ? 700 : 600,
-        fontSize: { xs: '0.85rem', sm: '0.9rem', md: '0.95rem' },
-      }}
-    >
-      {label}
-    </Typography>
-  </Box>
-)
+// Shared, restyled building blocks (components/ui)
+const TVControlButton = ControlButton
+const TVVideoCard = ({ video, ...p }) => <MediaCard item={video} aspect="video"  {...p} />
+const TVCardSkeleton = () => <CardSkeleton aspect="video" />
+const TVPaginationButton = PaginationButton
 
 const Videos = () => {
   const [videos, setVideos] = useState([])
@@ -480,7 +203,8 @@ const Videos = () => {
       const width = window.innerWidth
       if (width < 600) setItemsPerRow(2) // xs
       else if (width < 900) setItemsPerRow(3) // sm
-      else setItemsPerRow(4) // md+
+      else if (width < 1536) setItemsPerRow(4) // md
+      else setItemsPerRow(5) // xl
     }
 
     updateItemsPerRow()
@@ -584,62 +308,30 @@ const Videos = () => {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
-        backgroundColor: '#0f0f0f',
         pb: { xs: 15, sm: 14 },
       }}
     >
-      {/* TV Header */}
-      <Box
-        sx={{
-          px: { xs: 2, sm: 3, md: 4 },
-          py: { xs: 2, sm: 2.5, md: 3 },
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          borderBottom: '1px solid rgba(255,255,255,0.1)',
-          mb: { xs: 2, sm: 2.5, md: 3 },
-        }}
-      >
-        <VideoLibrary sx={{ fontSize: { xs: 32, sm: 36, md: 40 }, color: '#E53935' }} />
-        <Box sx={{ flex: 1 }}>
-          <Typography
-            sx={{
-              fontWeight: 800,
-              color: '#fff',
-              letterSpacing: '-0.03em',
-              fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2.125rem' },
-            }}
-          >
-            Videos
-          </Typography>
-          {!loading && stats && stats.count > 0 && (
-            <Box sx={{ display: 'flex', gap: { xs: 2, sm: 3 }, mt: 1, flexWrap: 'wrap' }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                <VideoLibrary sx={{ fontSize: { xs: 16, sm: 18 }, color: '#E53935' }} />
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.85rem', sm: '0.95rem', md: '1rem' } }}>
-                  <strong style={{ color: '#f0f0f0' }}>{stats.count}</strong> video{stats.count !== 1 ? 's' : ''}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                <AccessTime sx={{ fontSize: { xs: 16, sm: 18 }, color: '#E53935' }} />
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.85rem', sm: '0.95rem', md: '1rem' } }}>
-                  <strong style={{ color: '#f0f0f0' }}>{formatTotalTime()}</strong> total
-                </Typography>
-              </Box>
-            </Box>
-          )}
-        </Box>
-      </Box>
+      <PageHeader
+        title="Videos"
+        icon={SmartDisplayRounded}
+        meta={
+          !loading && stats && stats.count > 0 ? (
+            <>
+              <span>{stats.count.toLocaleString()} video{stats.count !== 1 ? 's' : ''}</span>
+              <Dot />
+              <span>{formatTotalTime()}</span>
+            </>
+          ) : null
+        }
+      />
 
       {/* Controls Bar */}
       <Box
         ref={controlsScrollRef}
         sx={{
-          px: { xs: 2, sm: 3, md: 4 },
-          mb: { xs: 2, sm: 3, md: 4 },
+          mb: { xs: 2.5, md: 3.5 },
           display: 'flex',
-          gap: { xs: 1.5, sm: 2 },
+          gap: 1,
           alignItems: 'center',
           flexWrap: 'wrap',
         }}
@@ -652,14 +344,14 @@ const Videos = () => {
               display: 'flex',
               alignItems: 'center',
               gap: 2,
-              px: { xs: 2, sm: 2.5, md: 3 },
-              py: { xs: 1.5, sm: 2 },
-              backgroundColor: '#E53935',
-              borderRadius: '8px',
-              border: '4px solid #fff',
+              height: 44,
+              px: 2,
+              backgroundColor: c.surface2,
+              borderRadius: '999px',
+              border: `1px solid ${c.borderStrong}`,
             }}
           >
-            <SearchIcon sx={{ fontSize: { xs: 20, sm: 24 }, color: '#fff' }} />
+            <SearchIcon sx={{ fontSize: 20, color: c.text2 }} />
             <input
               type="text"
               value={searchInput}
@@ -672,16 +364,16 @@ const Videos = () => {
                 border: 'none',
                 outline: 'none',
                 color: '#fff',
-                fontSize: window.innerWidth < 600 ? '0.95rem' : '1.1rem',
-                fontWeight: 600,
+                fontSize: '0.95rem',
+                fontWeight: 500,
                 fontFamily: 'inherit',
               }}
             />
             <Typography
               variant="caption"
               sx={{
-                color: 'rgba(255,255,255,0.8)',
-                fontSize: { xs: '0.7rem', sm: '0.85rem' },
+                color: c.text3,
+                fontSize: '0.78rem',
                 whiteSpace: 'nowrap',
                 display: { xs: 'none', sm: 'block' },
               }}
@@ -692,7 +384,7 @@ const Videos = () => {
         ) : (
           <>
             <TVControlButton
-              label="SEARCH"
+              label="Search"
               value={searchQuery || 'All Videos'}
               focused={navigationMode === 'controls' && controlsNav.focusedIndex === 0}
               onClick={() => setSearchMode(true)}
@@ -700,7 +392,7 @@ const Videos = () => {
               icon={SearchIcon}
             />
             <TVControlButton
-              label="SORT BY"
+              label="Sort"
               value={getCurrentSortLabel()}
               focused={navigationMode === 'controls' && controlsNav.focusedIndex === 1}
               onClick={cycleSortBy}
@@ -708,7 +400,7 @@ const Videos = () => {
               icon={SortIcon}
             />
             <TVControlButton
-              label="UPLOAD"
+              label=""
               value="Add Video"
               focused={navigationMode === 'controls' && controlsNav.focusedIndex === 2}
               onClick={() => setUploadModalOpen(true)}
@@ -716,23 +408,13 @@ const Videos = () => {
               icon={UploadIcon}
             />
             {totalPages > 1 && (
-              <Box
-                sx={{
-                  ml: 'auto',
-                  px: { xs: 2, sm: 2.5, md: 3 },
-                  py: { xs: 1.25, sm: 1.5 },
-                  backgroundColor: 'rgba(255,255,255,0.08)',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                }}
-              >
+              <Box sx={{ ml: 'auto' }}>
                 <Typography
                   variant="body2"
                   sx={{
-                    color: '#909090',
-                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    color: c.text3,
+                    fontSize: '0.85rem',
+                    fontVariantNumeric: 'tabular-nums',
                   }}
                 >
                   Page {page} of {totalPages}
@@ -745,22 +427,12 @@ const Videos = () => {
 
       {/* Loading */}
       {loading && (
-        <Box sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: 'repeat(2, 1fr)',
-                sm: 'repeat(3, 1fr)',
-                md: 'repeat(4, 1fr)',
-              },
-              gap: { xs: 2, sm: 2.5, md: 3 },
-            }}
-          >
+        <Box>
+          <MediaGrid aspect="video">
             {Array.from({ length: 12 }).map((_, i) => (
               <TVCardSkeleton key={i} />
             ))}
-          </Box>
+          </MediaGrid>
         </Box>
       )}
 
@@ -772,7 +444,7 @@ const Videos = () => {
             py: { xs: 6, sm: 8 },
           }}
         >
-          <VideoLibrary sx={{ fontSize: { xs: 64, sm: 80 }, color: '#444', mb: 2 }} />
+          <VideoLibrary sx={{ fontSize: { xs: 64, sm: 80 }, color: '#3f3f46', mb: 2 }} />
           <Typography variant="h5" color="text.secondary" gutterBottom sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
             No videos found
           </Typography>
@@ -784,18 +456,8 @@ const Videos = () => {
 
       {/* Video Grid */}
       {!loading && videos.length > 0 && (
-        <Box sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: 'repeat(2, 1fr)',
-                sm: 'repeat(3, 1fr)',
-                md: 'repeat(4, 1fr)',
-              },
-              gap: { xs: 2, sm: 2.5, md: 3 },
-            }}
-          >
+        <Box>
+          <MediaGrid aspect="video">
             {videos.map((video, index) => (
               <TVVideoCard
                 key={video.id}
@@ -806,7 +468,7 @@ const Videos = () => {
                 onDelete={() => setDeleteTarget(video)}
               />
             ))}
-          </Box>
+          </MediaGrid>
         </Box>
       )}
 
@@ -814,12 +476,11 @@ const Videos = () => {
       {!loading && totalPages > 1 && (
         <Box
           sx={{
-            px: { xs: 2, sm: 3, md: 4 },
-            mt: { xs: 3, sm: 4 },
+            mt: { xs: 4, sm: 5 },
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
-            gap: { xs: 2, sm: 3 },
+            gap: 1.5,
             flexWrap: 'wrap',
           }}
         >
@@ -833,20 +494,18 @@ const Videos = () => {
           />
           <Box
             sx={{
-              px: { xs: 2, sm: 2.5, md: 3 },
-              py: { xs: 1.25, sm: 1.5 },
-              backgroundColor: 'rgba(255,255,255,0.08)',
-              borderRadius: '8px',
-              minWidth: { xs: 150, sm: 200 },
+              px: 2,
+              minWidth: { xs: 130, sm: 170 },
               textAlign: 'center',
             }}
           >
             <Typography
               variant="body1"
               sx={{
-                color: '#f0f0f0',
-                fontWeight: 600,
-                fontSize: { xs: '0.9rem', sm: '1rem' },
+                color: c.text2,
+                fontWeight: 500,
+                fontSize: '0.9rem',
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
               {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
@@ -878,7 +537,7 @@ const Videos = () => {
           border: '1px solid rgba(255,255,255,0.1)',
         }}
       >
-        <Typography variant="caption" sx={{ color: '#909090', display: 'block', mb: 0.5 }}>
+        <Typography variant="caption" sx={{ color: '#a1a1aa', display: 'block', mb: 0.5 }}>
           Use arrow keys to navigate
         </Typography>
         <Typography variant="caption" sx={{ color: '#fff', fontWeight: 600 }}>
@@ -891,7 +550,7 @@ const Videos = () => {
         <DialogTitle>Delete video?</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary">
-            <strong style={{ color: '#f0f0f0' }}>{deleteTarget?.title}</strong> will be permanently removed from your library and deleted from disk. This cannot be undone.
+            <strong style={{ color: '#f4f4f5' }}>{deleteTarget?.title}</strong> will be permanently removed from your library and deleted from disk. This cannot be undone.
           </Typography>
         </DialogContent>
         <DialogActions>

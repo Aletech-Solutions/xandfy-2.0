@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { MediaCard, CardSkeleton, MediaGrid, PageHeader, c } from '../components/ui'
+import { useGridColumns } from '../components/ui'
 import { useNavigate } from 'react-router-dom'
 import {
   Box,
@@ -59,212 +61,12 @@ const formatViews = (views) => {
   return views
 }
 
-// TV-friendly content card component
-const TVContentCard = ({ item, focused, onClick, cardRef }) => {
-  const isVideo = item.media_type === 'video'
-
-  return (
-    <Card
-      ref={cardRef}
-      onClick={onClick}
-      tabIndex={0}
-      sx={{
-        cursor: 'pointer',
-        backgroundColor: '#1a1a1a',
-        border: focused ? '4px solid #E53935' : '4px solid transparent',
-        borderRadius: '12px',
-        transition: 'all 0.2s ease',
-        transform: focused ? 'scale(1.08)' : 'scale(1)',
-        boxShadow: focused
-          ? '0 8px 32px rgba(229,57,53,0.5), 0 0 0 2px rgba(255,255,255,0.3)'
-          : '0 2px 8px rgba(0,0,0,0.3)',
-        outline: 'none',
-        '&:hover': {
-          transform: focused ? 'scale(1.08)' : 'scale(1.02)',
-        },
-      }}
-    >
-      <Box
-        sx={{
-          position: 'relative',
-          paddingTop: isVideo ? '56.25%' : '100%',
-          backgroundColor: '#0a0a0a',
-          overflow: 'hidden',
-          borderRadius: '8px 8px 0 0',
-        }}
-      >
-        {item.thumbnail_path ? (
-          <img
-            loading="lazy"
-            decoding="async"
-            src={getThumbnailUrl(item)}
-            alt={item.title}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-            }}
-          />
-        ) : (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: getGradient(item.id),
-            }}
-          >
-            {isVideo ? (
-              <VideoLibrary sx={{ fontSize: 64, color: 'rgba(255,255,255,0.6)' }} />
-            ) : (
-              <MusicNote sx={{ fontSize: 56, color: 'rgba(255,255,255,0.6)' }} />
-            )}
-          </Box>
-        )}
-
-        {/* Play overlay */}
-        {focused && (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'rgba(0,0,0,0.4)',
-              animation: 'fadeIn 0.2s ease',
-              '@keyframes fadeIn': {
-                from: { opacity: 0 },
-                to: { opacity: 1 },
-              },
-            }}
-          >
-            <PlayArrow
-              sx={{
-                fontSize: 64,
-                color: 'white',
-                filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))',
-              }}
-            />
-          </Box>
-        )}
-
-        {/* Resolution badge for videos */}
-        {isVideo && item.resolution && (
-          <Chip
-            label={item.resolution}
-            size="small"
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              right: 10,
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              backdropFilter: 'blur(4px)',
-              color: 'white',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              height: 28,
-            }}
-          />
-        )}
-
-        {/* Duration badge */}
-        {item.duration && (
-          <Chip
-            label={formatDuration(item.duration)}
-            size="small"
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              left: 10,
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              backdropFilter: 'blur(4px)',
-              color: 'white',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              height: 26,
-            }}
-          />
-        )}
-      </Box>
-
-      <CardContent sx={{ p: '16px !important' }}>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: 700,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            color: '#f0f0f0',
-            letterSpacing: '-0.02em',
-            lineHeight: 1.3,
-            mb: 0.5,
-            minHeight: '2.6em',
-          }}
-        >
-          {item.title}
-        </Typography>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{
-            fontSize: '0.95rem',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {item.artist?.name || item.channel?.name || 'Unknown'}
-        </Typography>
-        {item.views && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontSize: '0.85rem', display: 'block', mt: 0.5 }}
-          >
-            {formatViews(item.views)} views
-          </Typography>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-// Loading skeleton for TV cards
-const TVCardSkeleton = () => (
-  <Box>
-    <Skeleton
-      variant="rectangular"
-      sx={{
-        paddingTop: '100%',
-        borderRadius: '12px',
-        backgroundColor: 'rgba(255,255,255,0.05)',
-      }}
-    />
-    <Skeleton
-      variant="text"
-      width="90%"
-      height={32}
-      sx={{ mt: 2, backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-    <Skeleton
-      variant="text"
-      width="60%"
-      height={24}
-      sx={{ backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-  </Box>
-)
+// Shared, restyled building blocks (components/ui)
+const TVContentCard = ({ item, ...p }) => <MediaCard item={item} aspect="video" {...p} />
+const TVCardSkeleton = () => <CardSkeleton aspect="video" />
 
 const Search = () => {
+  const gridColumns = useGridColumns()
   const [query, setQuery] = useState('')
   const [tracks, setTracks] = useState([])
   const [total, setTotal] = useState(0)
@@ -314,7 +116,7 @@ const Search = () => {
 
   // Results grid navigation (4 items per row)
   const resultsNav = useTVNavigation({
-    itemsPerRow: 4,
+    itemsPerRow: gridColumns,
     totalItems: tracks.length,
     onSelect: (index) => handlePlay(tracks[index]),
     enabled: navigationMode === 'results',
@@ -360,38 +162,13 @@ const Search = () => {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
-        backgroundColor: '#0f0f0f',
         pb: { xs: 15, sm: 14 },
       }}
     >
-      {/* TV Header */}
-      <Box
-        sx={{
-          px: 4,
-          py: 3,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          borderBottom: '1px solid rgba(255,255,255,0.1)',
-          mb: 4,
-        }}
-      >
-        <SearchIcon sx={{ fontSize: 40, color: '#E53935' }} />
-        <Typography
-          variant="h4"
-          sx={{
-            fontWeight: 800,
-            color: '#fff',
-            letterSpacing: '-0.03em',
-          }}
-        >
-          Search
-        </Typography>
-      </Box>
+      <PageHeader title="Search" />
 
       {/* Search Input - TV Friendly */}
-      <Box sx={{ px: 4, mb: 4 }}>
+      <Box sx={{ mb: { xs: 3, md: 4 }, maxWidth: 760 }}>
         <TextField
           inputRef={searchInputRef}
           fullWidth
@@ -403,32 +180,26 @@ const Search = () => {
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon sx={{ fontSize: 32, color: searchFocused ? '#E53935' : '#909090' }} />
+                <SearchIcon sx={{ fontSize: 22, color: searchFocused ? c.text : c.text3 }} />
               </InputAdornment>
             ),
           }}
           sx={{
             '& .MuiInputBase-root': {
-              minHeight: 72,
-              fontSize: '1.5rem',
-              backgroundColor: '#1a1a1a',
-              borderRadius: '12px',
-              border: searchFocused ? '4px solid #E53935' : '4px solid rgba(255,255,255,0.1)',
-              transition: 'all 0.2s ease',
-              boxShadow: searchFocused
-                ? '0 8px 32px rgba(229,57,53,0.4), 0 0 0 2px rgba(255,255,255,0.2)'
-                : '0 2px 8px rgba(0,0,0,0.3)',
-              transform: searchFocused ? 'scale(1.02)' : 'scale(1)',
-              '&:hover': {
-                borderColor: searchFocused ? '#E53935' : 'rgba(255,255,255,0.2)',
-              },
+              height: 52,
+              pl: 2,
+              backgroundColor: c.surface2,
+              borderRadius: '999px',
+              border: `1px solid ${searchFocused ? c.borderStrong : c.border}`,
+              boxShadow: searchFocused ? `0 0 0 4px ${c.accentSoft}` : 'none',
+              transition: 'border-color .15s ease, box-shadow .15s ease',
               '& input': {
-                padding: '16px 12px',
-                color: '#fff',
-                fontSize: '1.5rem',
+                padding: '0 8px',
+                color: c.text,
+                fontSize: '1rem',
                 fontWeight: 500,
                 '&::placeholder': {
-                  color: '#707070',
+                  color: c.text3,
                   opacity: 1,
                 },
               },
@@ -442,18 +213,12 @@ const Search = () => {
 
       {/* Loading State */}
       {loading && (
-        <Box sx={{ px: 4 }}>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 3,
-            }}
-          >
+        <Box>
+          <MediaGrid aspect="video">
             {Array.from({ length: 12 }).map((_, i) => (
               <TVCardSkeleton key={i} />
             ))}
-          </Box>
+          </MediaGrid>
         </Box>
       )}
 
@@ -477,25 +242,19 @@ const Search = () => {
 
       {/* Search Results Grid */}
       {!loading && tracks.length > 0 && (
-        <Box sx={{ px: 4 }}>
+        <Box>
           <Typography
             variant="h5"
             sx={{
               mb: 3,
               fontSize: '1.5rem',
               fontWeight: 700,
-              color: '#f0f0f0',
+              color: '#f4f4f5',
             }}
           >
             Results ({total > tracks.length ? `${tracks.length} of ${total}` : total})
           </Typography>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 3,
-            }}
-          >
+          <MediaGrid aspect="video">
             {tracks.map((item, index) => (
               <TVContentCard
                 key={`${item.id}-${index}`}
@@ -505,7 +264,7 @@ const Search = () => {
                 cardRef={(el) => resultsNav.registerItem(index, el)}
               />
             ))}
-          </Box>
+          </MediaGrid>
         </Box>
       )}
 
@@ -518,7 +277,7 @@ const Search = () => {
           }}
         >
           <SearchIcon sx={{ fontSize: 100, color: '#303030', mb: 3 }} />
-          <Typography variant="h5" sx={{ color: '#909090', fontSize: '1.5rem', mb: 1 }}>
+          <Typography variant="h5" sx={{ color: '#a1a1aa', fontSize: '1.5rem', mb: 1 }}>
             Start searching
           </Typography>
           <Typography variant="body1" sx={{ color: '#606060', fontSize: '1.1rem' }}>
@@ -541,7 +300,7 @@ const Search = () => {
           border: '1px solid rgba(255,255,255,0.1)',
         }}
       >
-        <Typography variant="caption" sx={{ color: '#909090', display: 'block', mb: 0.5 }}>
+        <Typography variant="caption" sx={{ color: '#a1a1aa', display: 'block', mb: 0.5 }}>
           {navigationMode === 'search'
             ? 'Press ↓ to navigate results'
             : 'Press ↑/↓/←/→ to navigate • ESC to search'}

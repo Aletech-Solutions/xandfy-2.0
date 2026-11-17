@@ -18,6 +18,7 @@ import {
   HighQuality,
 } from '@mui/icons-material'
 import api from '../api/axios'
+import { PageHeader } from '../components/ui'
 import RecentImports from '../components/RecentImports'
 import { useTVNavigation } from '../hooks/useTVNavigation'
 
@@ -82,10 +83,10 @@ const MediaCard = ({ type, label, description, icon: Icon, selected, focused, on
       border: focused
         ? '2px solid #fff'
         : selected
-          ? '2px solid #E53935'
+          ? '2px solid #ef4444'
           : '2px solid rgba(255,255,255,0.1)',
       backgroundColor: selected
-        ? 'rgba(229,57,53,0.1)'
+        ? 'rgba(239,68,68,0.1)'
         : focused
           ? 'rgba(255,255,255,0.05)'
           : 'rgba(255,255,255,0.02)',
@@ -95,13 +96,13 @@ const MediaCard = ({ type, label, description, icon: Icon, selected, focused, on
       display: 'flex',
       flexDirection: 'column',
       gap: 1,
-      '&:hover': { backgroundColor: selected ? 'rgba(229,57,53,0.12)' : 'rgba(255,255,255,0.05)' },
+      '&:hover': { backgroundColor: selected ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.05)' },
     }}
   >
     <Icon
       sx={{
         fontSize: 32,
-        color: selected ? '#E53935' : 'rgba(255,255,255,0.35)',
+        color: selected ? '#ef4444' : 'rgba(255,255,255,0.35)',
         transition: 'color 0.15s',
       }}
     />
@@ -129,13 +130,13 @@ const SubmitBtn = ({ loading, focused, onClick, btnRef, disabled }) => (
       py: 1.75,
       borderRadius: '10px',
       cursor: disabled || loading ? 'not-allowed' : 'pointer',
-      backgroundColor: disabled ? 'rgba(229,57,53,0.25)' : loading ? '#c62828' : '#E53935',
+      backgroundColor: disabled ? 'rgba(239,68,68,0.25)' : loading ? '#dc2626' : '#ef4444',
       border: focused && !disabled ? '2px solid #fff' : '2px solid transparent',
       transform: focused && !disabled ? 'scale(1.04)' : 'scale(1)',
       transition: 'all 0.15s ease',
       outline: 'none',
       opacity: disabled ? 0.5 : 1,
-      '&:hover': { backgroundColor: disabled ? undefined : '#c62828' },
+      '&:hover': { backgroundColor: disabled ? undefined : '#dc2626' },
     }}
   >
     {loading ? (
@@ -182,7 +183,7 @@ const ToggleRow = ({ label, description, checked, focused, onChange, rowRef }) =
         width: 44,
         height: 24,
         borderRadius: 12,
-        backgroundColor: checked ? '#E53935' : 'rgba(255,255,255,0.12)',
+        backgroundColor: checked ? '#ef4444' : 'rgba(255,255,255,0.12)',
         position: 'relative',
         flexShrink: 0,
         transition: 'background-color 0.2s',
@@ -280,33 +281,12 @@ const Import = () => {
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', backgroundColor: '#0a0a0a', pb: 6 }}>
+    <Box sx={{ pb: 6 }}>
 
-      {/* Header */}
-      <Box
-        sx={{
-          px: 4,
-          py: 2.5,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          borderBottom: '1px solid rgba(255,255,255,0.07)',
-          mb: 0,
-        }}
-      >
-        <CloudDownload sx={{ fontSize: 26, color: '#E53935' }} />
-        <Box>
-          <Typography sx={{ fontWeight: 800, color: '#fff', fontSize: '1.15rem', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-            Import from YouTube
-          </Typography>
-          <Typography sx={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.3)', mt: 0.25 }}>
-            Paste a YouTube video or playlist URL to download
-          </Typography>
-        </Box>
-      </Box>
+      <PageHeader title="Import" meta="Paste a YouTube or YouTube Music link: a video, a playlist or a channel." />
 
       {/* Form */}
-      <Box sx={{ maxWidth: 720, mx: 'auto', px: 4, pt: 4, display: 'flex', flexDirection: 'column', gap: 3.5 }}>
+      <Box sx={{ maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 3.5 }}>
 
         {/* Error */}
         {error && (
@@ -314,10 +294,10 @@ const Import = () => {
             severity="error"
             onClose={() => setError('')}
             sx={{
-              backgroundColor: 'rgba(229,57,53,0.12)',
+              backgroundColor: 'rgba(239,68,68,0.12)',
               color: '#f0a0a0',
-              border: '1px solid rgba(229,57,53,0.3)',
-              '& .MuiAlert-icon': { color: '#E53935' },
+              border: '1px solid rgba(239,68,68,0.3)',
+              '& .MuiAlert-icon': { color: '#ef4444' },
               borderRadius: '10px',
             }}
           >
@@ -348,7 +328,7 @@ const Import = () => {
                 backgroundColor: 'rgba(255,255,255,0.04)',
                 borderRadius: '10px',
                 fontSize: '0.95rem',
-                color: '#f0f0f0',
+                color: '#f4f4f5',
                 '& fieldset': { borderColor: urlFocused ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.1)', transition: 'border-color 0.15s' },
                 '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.2)' },
                 '&.Mui-focused fieldset': { borderColor: 'rgba(255,255,255,0.5)', borderWidth: 1 },
@@ -405,7 +385,7 @@ const Import = () => {
                   focused={qualityNav.focusedIndex === i}
                   onClick={() => setQuality(q)}
                   pillRef={(el) => qualityNav.registerItem(i, el)}
-                  color="#E53935"
+                  color="#ef4444"
                 />
               ))}
             </Box>
@@ -446,7 +426,7 @@ const Import = () => {
                       backgroundColor: 'rgba(255,255,255,0.04)',
                       borderRadius: '10px',
                       fontSize: '0.92rem',
-                      color: '#f0f0f0',
+                      color: '#f4f4f5',
                       '& fieldset': { borderColor: nameFocused ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.1)', transition: 'border-color 0.15s' },
                       '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.2)' },
                       '&.Mui-focused fieldset': { borderColor: 'rgba(255,255,255,0.5)', borderWidth: 1 },
@@ -460,7 +440,7 @@ const Import = () => {
         </Box>
 
         {/* Divider */}
-        <Box sx={{ height: 1, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+        <Box sx={{ height: '1px', backgroundColor: 'rgba(255,255,255,0.07)' }} />
 
         {/* Submit */}
         <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>

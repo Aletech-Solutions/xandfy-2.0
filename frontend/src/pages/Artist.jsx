@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { MediaCard, CardSkeleton, MediaGrid, TabPill, PageHeader, SectionTitle, c, thumbUrl } from '../components/ui'
+import { useGridColumns } from '../components/ui'
 import {
   Box,
   Typography,
@@ -57,212 +59,12 @@ const formatViews = (views) => {
   return views
 }
 
-// TV-friendly content card component
-const TVContentCard = ({ item, focused, onClick, cardRef }) => {
-  const isVideo = item.media_type === 'video'
-
-  return (
-    <Card
-      ref={cardRef}
-      onClick={onClick}
-      tabIndex={0}
-      sx={{
-        cursor: 'pointer',
-        backgroundColor: '#1a1a1a',
-        border: focused ? '4px solid #E53935' : '4px solid transparent',
-        borderRadius: '12px',
-        transition: 'all 0.2s ease',
-        transform: focused ? 'scale(1.08)' : 'scale(1)',
-        boxShadow: focused
-          ? '0 8px 32px rgba(229,57,53,0.5), 0 0 0 2px rgba(255,255,255,0.3)'
-          : '0 2px 8px rgba(0,0,0,0.3)',
-        outline: 'none',
-        '&:hover': {
-          transform: focused ? 'scale(1.08)' : 'scale(1.02)',
-        },
-      }}
-    >
-      <Box
-        sx={{
-          position: 'relative',
-          paddingTop: isVideo ? '56.25%' : '100%',
-          backgroundColor: '#0a0a0a',
-          overflow: 'hidden',
-          borderRadius: '8px 8px 0 0',
-        }}
-      >
-        {item.thumbnail_path ? (
-          <img
-            loading="lazy"
-            decoding="async"
-            src={getThumbnailUrl(item)}
-            alt={item.title}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-            }}
-          />
-        ) : (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: getGradient(item.id),
-            }}
-          >
-            {isVideo ? (
-              <VideoLibrary sx={{ fontSize: 64, color: 'rgba(255,255,255,0.6)' }} />
-            ) : (
-              <MusicNote sx={{ fontSize: 56, color: 'rgba(255,255,255,0.6)' }} />
-            )}
-          </Box>
-        )}
-
-        {/* Play overlay */}
-        {focused && (
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'rgba(0,0,0,0.4)',
-              animation: 'fadeIn 0.2s ease',
-              '@keyframes fadeIn': {
-                from: { opacity: 0 },
-                to: { opacity: 1 },
-              },
-            }}
-          >
-            <PlayArrow
-              sx={{
-                fontSize: 64,
-                color: 'white',
-                filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.8))',
-              }}
-            />
-          </Box>
-        )}
-
-        {/* Resolution badge for videos */}
-        {isVideo && item.resolution && (
-          <Chip
-            label={item.resolution}
-            size="small"
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              right: 10,
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              backdropFilter: 'blur(4px)',
-              color: 'white',
-              fontWeight: 700,
-              fontSize: '0.85rem',
-              height: 28,
-            }}
-          />
-        )}
-
-        {/* Duration badge */}
-        {item.duration && (
-          <Chip
-            label={formatDuration(item.duration)}
-            size="small"
-            sx={{
-              position: 'absolute',
-              bottom: 10,
-              left: 10,
-              backgroundColor: 'rgba(0,0,0,0.8)',
-              backdropFilter: 'blur(4px)',
-              color: 'white',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              height: 26,
-            }}
-          />
-        )}
-      </Box>
-
-      <CardContent sx={{ p: '16px !important' }}>
-        <Typography
-          variant="body1"
-          sx={{
-            fontWeight: 700,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            color: '#f0f0f0',
-            letterSpacing: '-0.02em',
-            lineHeight: 1.3,
-            mb: 0.5,
-            minHeight: '2.6em',
-          }}
-        >
-          {item.title}
-        </Typography>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{
-            fontSize: '0.95rem',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {item.artist?.name || item.channel?.name || 'Unknown'}
-        </Typography>
-        {item.views && (
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ fontSize: '0.85rem', display: 'block', mt: 0.5 }}
-          >
-            {formatViews(item.views)} views
-          </Typography>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-// Loading skeleton for TV cards
-const TVCardSkeleton = () => (
-  <Box>
-    <Skeleton
-      variant="rectangular"
-      sx={{
-        paddingTop: '100%',
-        borderRadius: '12px',
-        backgroundColor: 'rgba(255,255,255,0.05)',
-      }}
-    />
-    <Skeleton
-      variant="text"
-      width="90%"
-      height={32}
-      sx={{ mt: 2, backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-    <Skeleton
-      variant="text"
-      width="60%"
-      height={24}
-      sx={{ backgroundColor: 'rgba(255,255,255,0.05)' }}
-    />
-  </Box>
-)
+// Shared, restyled building blocks (components/ui)
+const TVContentCard = ({ item, ...p }) => <MediaCard item={item} aspect="video" {...p} />
+const TVCardSkeleton = () => <CardSkeleton aspect="video" />
 
 const Artist = () => {
+  const gridColumns = useGridColumns()
   const { id } = useParams()
   const [artist, setArtist] = useState(null)
   const [tracks, setTracks] = useState([])
@@ -292,7 +94,7 @@ const Artist = () => {
 
   // TV navigation for tracks grid
   const tracksNav = useTVNavigation({
-    itemsPerRow: 4,
+    itemsPerRow: gridColumns,
     totalItems: tracks.length,
     onSelect: (index) => handlePlay(tracks[index]),
     enabled: !loading && tracks.length > 0,
@@ -312,7 +114,7 @@ const Artist = () => {
       <Box
         sx={{
           minHeight: '100vh',
-          backgroundColor: '#0f0f0f',
+          backgroundColor: 'transparent',
           pb: 4,
         }}
       >
@@ -346,18 +148,12 @@ const Artist = () => {
         </Box>
 
         {/* Loading Grid */}
-        <Box sx={{ px: 4 }}>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 3,
-            }}
-          >
+        <Box>
+          <MediaGrid aspect="video">
             {Array.from({ length: 12 }).map((_, i) => (
               <TVCardSkeleton key={i} />
             ))}
-          </Box>
+          </MediaGrid>
         </Box>
       </Box>
     )
@@ -368,7 +164,7 @@ const Artist = () => {
       <Box
         sx={{
           minHeight: '100vh',
-          backgroundColor: '#0f0f0f',
+          backgroundColor: 'transparent',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -376,7 +172,7 @@ const Artist = () => {
       >
         <Box sx={{ textAlign: 'center' }}>
           <Person sx={{ fontSize: 100, color: '#303030', mb: 2 }} />
-          <Typography variant="h5" sx={{ color: '#909090', fontSize: '1.5rem' }}>
+          <Typography variant="h5" sx={{ color: '#a1a1aa', fontSize: '1.5rem' }}>
             Artist not found
           </Typography>
         </Box>
@@ -387,84 +183,58 @@ const Artist = () => {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
-        backgroundColor: '#0f0f0f',
         pb: { xs: 15, sm: 14 },
       }}
     >
-      {/* TV-Optimized Artist Header */}
-      <Box
-        sx={{
-          px: 4,
-          py: 6,
-          borderBottom: '1px solid rgba(255,255,255,0.1)',
-          mb: 4,
-          background: 'linear-gradient(180deg, rgba(229,57,53,0.15) 0%, transparent 100%)',
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, mb: 3 }}>
-          <Box
-            sx={{
-              width: 100,
-              height: 100,
-              borderRadius: '50%',
-              backgroundColor: '#E53935',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 8px 32px rgba(229,57,53,0.4)',
-            }}
-          >
-            <Person sx={{ fontSize: 60, color: 'white' }} />
-          </Box>
-          <Box>
-            <Typography
-              variant="h3"
-              sx={{
-                fontWeight: 800,
-                color: '#fff',
-                letterSpacing: '-0.03em',
-                fontSize: '3rem',
-                mb: 1,
-              }}
-            >
-              {artist.name}
-            </Typography>
-            <Typography
-              variant="h6"
-              color="text.secondary"
-              sx={{
-                fontSize: '1.3rem',
-                fontWeight: 500,
-              }}
-            >
-              {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'}
-            </Typography>
-          </Box>
+      {/* Artist header: round cover from the newest item with artwork */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, md: 3 }, mb: { xs: 3, md: 4 } }}>
+        <Box
+          sx={{
+            width: { xs: 84, md: 128 },
+            height: { xs: 84, md: 128 },
+            borderRadius: '50%',
+            overflow: 'hidden',
+            flexShrink: 0,
+            backgroundColor: c.surface2,
+            display: 'grid',
+            placeItems: 'center',
+            boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+          }}
+        >
+          {tracks.find((x) => x.thumbnail_path) ? (
+            <img alt="" src={thumbUrl(tracks.find((x) => x.thumbnail_path).id, 320)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ) : (
+            <Person sx={{ fontSize: 48, color: c.text3 }} />
+          )}
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: '.08em', textTransform: 'uppercase', color: c.text2, mb: 0.5 }}>
+            Artist
+          </Typography>
+          <Typography component="h1" sx={{ fontSize: { xs: 28, md: 44 }, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1.05, color: c.text, wordBreak: 'break-word' }}>
+            {artist.name}
+          </Typography>
+          <Typography sx={{ mt: 0.75, fontSize: 14, color: c.text2 }}>
+            {tracks.length} {tracks.length === 1 ? 'item' : 'items'}
+          </Typography>
         </Box>
       </Box>
 
       {/* Tracks Grid */}
       {tracks.length > 0 ? (
-        <Box sx={{ px: 4 }}>
+        <Box>
           <Typography
             variant="h5"
             sx={{
               mb: 3,
               fontSize: '1.5rem',
               fontWeight: 700,
-              color: '#f0f0f0',
+              color: '#f4f4f5',
             }}
           >
             All Tracks
           </Typography>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gap: 3,
-            }}
-          >
+          <MediaGrid aspect="video">
             {tracks.map((item, index) => (
               <TVContentCard
                 key={`${item.id}-${index}`}
@@ -474,7 +244,7 @@ const Artist = () => {
                 cardRef={(el) => tracksNav.registerItem(index, el)}
               />
             ))}
-          </Box>
+          </MediaGrid>
         </Box>
       ) : (
         <Box
@@ -484,7 +254,7 @@ const Artist = () => {
           }}
         >
           <MusicNote sx={{ fontSize: 100, color: '#303030', mb: 2 }} />
-          <Typography variant="h5" sx={{ color: '#909090', fontSize: '1.5rem' }}>
+          <Typography variant="h5" sx={{ color: '#a1a1aa', fontSize: '1.5rem' }}>
             No tracks available
           </Typography>
         </Box>
@@ -504,7 +274,7 @@ const Artist = () => {
           border: '1px solid rgba(255,255,255,0.1)',
         }}
       >
-        <Typography variant="caption" sx={{ color: '#909090', display: 'block', mb: 0.5 }}>
+        <Typography variant="caption" sx={{ color: '#a1a1aa', display: 'block', mb: 0.5 }}>
           Use arrow keys to navigate
         </Typography>
         <Typography variant="caption" sx={{ color: '#fff', fontWeight: 600 }}>

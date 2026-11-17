@@ -112,6 +112,8 @@ class PlaylistResponse(PlaylistBase):
     owner_id: Optional[int] = None
     is_personal: bool
     created_at: datetime
+    track_count: Optional[int] = None
+    cover_track_ids: List[int] = []
     
     class Config:
         from_attributes = True

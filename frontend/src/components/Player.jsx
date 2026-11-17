@@ -55,14 +55,16 @@ const Player = ({ onMenuClick, isMobile }) => {
       elevation={0}
       sx={{
         position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        height: { xs: 100, sm: 88 },
-        backgroundColor: 'rgba(12, 12, 12, 0.88)',
-        backdropFilter: 'blur(24px)',
-        WebkitBackdropFilter: 'blur(24px)',
-        borderTop: '1px solid rgba(255,255,255,0.08)',
+        bottom: { xs: 8, md: 12 },
+        left: { xs: 8, md: 240 + 12 },
+        right: { xs: 8, md: 12 },
+        height: { xs: 96, sm: 80 },
+        borderRadius: '18px',
+        backgroundColor: 'rgba(28, 28, 33, 0.82)',
+        backdropFilter: 'blur(24px) saturate(1.4)',
+        WebkitBackdropFilter: 'blur(24px) saturate(1.4)',
+        border: '1px solid rgba(255,255,255,0.08)',
+        boxShadow: '0 18px 50px rgba(0,0,0,0.55)',
         display: 'flex',
         flexDirection: { xs: 'column', md: 'row' },
         alignItems: 'center',
@@ -82,7 +84,7 @@ const Player = ({ onMenuClick, isMobile }) => {
             mb: 0.5,
           }}
         >
-          <IconButton onClick={onMenuClick} sx={{ color: '#b0b0b0' }} size="small">
+          <IconButton onClick={onMenuClick} sx={{ color: '#a1a1aa' }} size="small">
             <MenuIcon fontSize="small" />
           </IconButton>
 
@@ -95,7 +97,7 @@ const Player = ({ onMenuClick, isMobile }) => {
                 borderRadius: '6px',
                 overflow: 'hidden',
                 flexShrink: 0,
-                backgroundColor: '#1e1e1e',
+                backgroundColor: '#1c1c21',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -111,7 +113,7 @@ const Player = ({ onMenuClick, isMobile }) => {
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               ) : (
-                <MusicNote sx={{ fontSize: 18, color: '#E53935' }} />
+                <MusicNote sx={{ fontSize: 18, color: '#ef4444' }} />
               )}
             </Box>
             <Box sx={{ minWidth: 0 }}>
@@ -131,7 +133,7 @@ const Player = ({ onMenuClick, isMobile }) => {
           <IconButton
             onClick={() => setAddToPlaylistOpen(true)}
             size="small"
-            sx={{ color: '#909090', '&:hover': { color: '#E53935' } }}
+            sx={{ color: '#a1a1aa', '&:hover': { color: '#ef4444' } }}
           >
             <PlaylistAdd fontSize="small" />
           </IconButton>
@@ -149,7 +151,7 @@ const Player = ({ onMenuClick, isMobile }) => {
               borderRadius: '8px',
               overflow: 'hidden',
               flexShrink: 0,
-              backgroundColor: '#1e1e1e',
+              backgroundColor: '#1c1c21',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -166,7 +168,7 @@ const Player = ({ onMenuClick, isMobile }) => {
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
             ) : (
-              <MusicNote sx={{ fontSize: 22, color: '#E53935' }} />
+              <MusicNote sx={{ fontSize: 22, color: '#ef4444' }} />
             )}
           </Box>
 
@@ -178,7 +180,7 @@ const Player = ({ onMenuClick, isMobile }) => {
               sx={{
                 fontWeight: 600,
                 letterSpacing: '-0.01em',
-                color: '#f0f0f0',
+                color: '#f4f4f5',
                 fontSize: '0.88rem',
               }}
             >
@@ -210,7 +212,7 @@ const Player = ({ onMenuClick, isMobile }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', mb: { xs: 0, md: 0.5 } }}>
           <IconButton
             onClick={playPrevious}
-            sx={{ color: '#b0b0b0', '&:hover': { color: '#f0f0f0' } }}
+            sx={{ color: '#a1a1aa', '&:hover': { color: '#f4f4f5' } }}
             size={isMobile ? 'small' : 'medium'}
           >
             <SkipPrevious fontSize={isMobile ? 'small' : 'medium'} />
@@ -219,7 +221,7 @@ const Player = ({ onMenuClick, isMobile }) => {
           <IconButton
             onClick={togglePlayPause}
             sx={{
-              backgroundColor: '#f0f0f0',
+              backgroundColor: '#f4f4f5',
               color: '#0f0f0f',
               mx: 1,
               width: { xs: 34, sm: 38 },
@@ -244,7 +246,7 @@ const Player = ({ onMenuClick, isMobile }) => {
 
           <IconButton
             onClick={playNext}
-            sx={{ color: '#b0b0b0', '&:hover': { color: '#f0f0f0' } }}
+            sx={{ color: '#a1a1aa', '&:hover': { color: '#f4f4f5' } }}
             size={isMobile ? 'small' : 'medium'}
           >
             <SkipNext fontSize={isMobile ? 'small' : 'medium'} />
@@ -266,7 +268,7 @@ const Player = ({ onMenuClick, isMobile }) => {
             sx={{
               minWidth: { xs: 32, sm: 38 },
               fontSize: '0.7rem',
-              color: '#909090',
+              color: '#a1a1aa',
               textAlign: 'right',
             }}
           >
@@ -283,7 +285,7 @@ const Player = ({ onMenuClick, isMobile }) => {
 
           <Typography
             variant="caption"
-            sx={{ minWidth: { xs: 32, sm: 38 }, fontSize: '0.7rem', color: '#909090' }}
+            sx={{ minWidth: { xs: 32, sm: 38 }, fontSize: '0.7rem', color: '#a1a1aa' }}
           >
             {formatTime(duration)}
           </Typography>
@@ -304,11 +306,11 @@ const Player = ({ onMenuClick, isMobile }) => {
           <IconButton
             onClick={() => setAddToPlaylistOpen(true)}
             sx={{
-              color: '#909090',
+              color: '#a1a1aa',
               transition: 'all 0.15s ease',
               '&:hover': {
-                color: '#E53935',
-                backgroundColor: 'rgba(229,57,53,0.1)',
+                color: '#ef4444',
+                backgroundColor: 'rgba(239,68,68,0.1)',
               },
             }}
             title="Add to playlist"
