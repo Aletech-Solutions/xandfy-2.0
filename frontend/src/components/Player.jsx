@@ -68,7 +68,7 @@ const Player = ({ onMenuClick, isMobile }) => {
       elevation={0}
       sx={{
         position: 'fixed',
-        bottom: { xs: 8, md: 12 },
+        bottom: { xs: 'calc(8px + env(safe-area-inset-bottom))', md: 'calc(12px + env(safe-area-inset-bottom))' },
         left: { xs: 8, md: 240 + 12 },
         right: { xs: 8, md: 12 },
         height: { xs: 96, sm: 80 },

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadContent</key>
+			<data>
+			MIIBpTCCAUqgAwIBAgIRAMPvitJoMR+ctu3gMn8QnXswCgYIKoZI
+			zj0EAwIwMDEuMCwGA1UEAxMlQ2FkZHkgTG9jYWwgQXV0aG9yaXR5
+			IC0gMjAyNiBFQ0MgUm9vdDAeFw0yNjExMTcxOTAzMjBaFw0zNjA5
+			MjUxOTAzMjBaMDAxLjAsBgNVBAMTJUNhZGR5IExvY2FsIEF1dGhv
+			cml0eSAtIDIwMjYgRUNDIFJvb3QwWTATBgcqhkjOPQIBBggqhkjO
+			PQMBBwNCAATUy2oQGgw6QUn+ZPNlyfLXBn3R9z1St5UiKM6MokeK
+			0YBaGbUWOjP2rDl+6Eb5ogNi/XXGDAg2jKzXiPpISPqBo0UwQzAO
+			BgNVHQ8BAf8EBAMCAQYwEgYDVR0TAQH/BAgwBgEB/wIBATAdBgNV
+			HQ4EFgQUNYWuh0/ANaQtaSZPdAkIed13hzcwCgYIKoZIzj0EAwID
+			SQAwRgIhANr8cXf4LZmqvYmHhCsOU5Fl59toFPlxU95wKJGl8qd+
+			AiEA6ynyVn1UajOIEEeGGHXITkpvURI5xNrknpI4Cjp6DtM=
+			</data>
+			<key>PayloadDescription</key>
+			<string>Lets this iPhone trust your Xandfy server (needed for offline mode).</string>
+			<key>PayloadDisplayName</key>
+			<string>Xandfy certificate</string>
+			<key>PayloadIdentifier</key>
+			<string>com.xandnet.xandfy.ca</string>
+			<key>PayloadType</key>
+			<string>com.apple.security.root</string>
+			<key>PayloadUUID</key>
+			<string>FCD84F1C-A709-5E45-B4DB-7EDB6C3191D8</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Trust your home Xandfy server so it can be installed and used offline.</string>
+	<key>PayloadDisplayName</key>
+	<string>Xandfy</string>
+	<key>PayloadIdentifier</key>
+	<string>com.xandnet.xandfy.profile</string>
+	<key>PayloadOrganization</key>
+	<string>Xandfy</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>B8A85BD7-DF22-59BE-B8B5-06D7FAEC8139</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

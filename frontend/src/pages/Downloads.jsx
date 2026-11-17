@@ -139,7 +139,7 @@ const Downloads = () => {
         <Box sx={{ mb: 3, p: 2, maxWidth: 620, borderRadius: '16px', backgroundColor: c.surface, border: `1px solid ${c.border}` }}>
           <Typography sx={{ fontSize: 15, fontWeight: 700, color: c.text, mb: 0.5 }}>Use Xandfy offline on your phone</Typography>
           <Typography sx={{ fontSize: 13.5, color: c.text2, mb: 1.5 }}>
-            Easiest: install the Android app. Or install the certificate once, then open the secure address and add it to your home screen.
+            Android: install the app. iPhone: follow the short setup, then add Xandfy to your home screen.
           </Typography>
           <GetAppButtons />
         </Box>

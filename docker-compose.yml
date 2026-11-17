@@ -51,6 +51,7 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./android-dist:/srv/apk:ro
+      - ./ios-dist:/srv/ios:ro
       - xandfy-caddy-data:/data
     depends_on:
       - frontend

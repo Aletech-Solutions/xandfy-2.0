@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Box } from '@mui/material'
 import { WifiOffRounded, CloseRounded } from '@mui/icons-material'
 import { offlineState } from '../offline/secure'
+import { isIOS, IOSInstallDialog } from './GetAppButtons'
 
 // Shown on the plain http address when the HTTPS address isn't trusted yet:
 // explains the one-time step that makes offline mode possible.
@@ -19,6 +20,7 @@ const OfflineSetupBanner = () => {
     window.addEventListener('xandfy-offline-check', on)
     return () => window.removeEventListener('xandfy-offline-check', on)
   }, [])
+  const [iosOpen, setIosOpen] = useState(false)
   if (!show || hidden) return null
   const host = window.location.hostname
   const android = /Android/i.test(navigator.userAgent)
@@ -27,13 +29,25 @@ const OfflineSetupBanner = () => {
       <WifiOffRounded sx={{ fontSize: 18, flexShrink: 0 }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         Offline mode isn't available on this address.{' '}
-        {android ? (
+        {isIOS() ? (
+          <>
+            <span onClick={() => setIosOpen(true)} style={{ color: '#fff', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+              See how to install on iPhone
+            </span>
+            .
+            <IOSInstallDialog open={iosOpen} onClose={() => setIosOpen(false)} />
+          </>
+        ) : android ? (
           <>
             Easiest: <a href={`http://${host}:8550/app`} style={{ color: '#fff', fontWeight: 700 }}>install the Android app</a>. Or{' '}
           </>
         ) : null}
-        <a href={`http://${host}:8550/ca`} style={{ color: '#fff', fontWeight: 700 }}>trust Xandfy's certificate</a> once, then open{' '}
-        <a href={`https://${host}:8549`} style={{ color: '#fff', fontWeight: 700 }}>the secure address</a>.
+        {!isIOS() && (
+          <>
+            <a href={`http://${host}:8550/ca`} style={{ color: '#fff', fontWeight: 700 }}>trust Xandfy's certificate</a> once, then open{' '}
+            <a href={`https://${host}:8549`} style={{ color: '#fff', fontWeight: 700 }}>the secure address</a>.
+          </>
+        )}
       </Box>
       <CloseRounded
         sx={{ fontSize: 18, cursor: 'pointer', flexShrink: 0 }}
