@@ -65,7 +65,7 @@ const categories = [
 ]
 
 // TV-friendly category tab component
-const CategoryTab = ({ category, focused, onClick, tabRef }) => (
+const CategoryTab = ({ category, focused, selected, onClick, tabRef }) => (
   <Box
     ref={tabRef}
     onClick={onClick}
@@ -74,7 +74,7 @@ const CategoryTab = ({ category, focused, onClick, tabRef }) => (
       px: { xs: 2, sm: 2.5, md: 3 },
       py: { xs: 1, sm: 1.25, md: 1.5 },
       cursor: 'pointer',
-      backgroundColor: focused ? category.color : 'rgba(255,255,255,0.08)',
+      backgroundColor: focused || selected ? '#E53935' : 'rgba(255,255,255,0.08)',
       borderRadius: '6px',
       transition: 'all 0.2s ease',
       outline: focused ? '3px solid #fff' : 'none',
@@ -82,14 +82,14 @@ const CategoryTab = ({ category, focused, onClick, tabRef }) => (
       transform: focused ? 'scale(1.05)' : 'scale(1)',
       boxShadow: focused ? '0 4px 20px rgba(229,57,53,0.4)' : 'none',
       '&:hover': {
-        backgroundColor: focused ? category.color : 'rgba(255,255,255,0.12)',
+        backgroundColor: focused || selected ? '#d32f2f' : 'rgba(255,255,255,0.12)',
       },
     }}
   >
     <Typography
       sx={{
         color: '#fff',
-        fontWeight: focused ? 700 : 500,
+        fontWeight: focused || selected ? 700 : 500,
         fontSize: { xs: '0.9rem', sm: '1rem', md: '1.1rem' },
         letterSpacing: '-0.01em',
         whiteSpace: 'nowrap',
@@ -642,6 +642,7 @@ const Home = () => {
           gap: 2,
           borderBottom: '1px solid rgba(255,255,255,0.1)',
           mb: { xs: 2, sm: 2.5, md: 3 },
+          display: { xs: 'none', md: 'flex' },
         }}
       >
         <VideoLibrary sx={{ fontSize: { xs: 32, sm: 36, md: 40 }, color: '#E53935' }} />
@@ -679,6 +680,7 @@ const Home = () => {
               color: category.id === selectedCategory ? '#E53935' : '#909090',
             }}
             focused={navigationMode === 'categories' && categoryNav.focusedIndex === index}
+            selected={category.id === selectedCategory}
             onClick={() => {
               setSelectedCategory(category.id)
               setNavigationMode('content')
@@ -741,6 +743,19 @@ const Home = () => {
 
       {/* Content Grid */}
       <Box sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
+        {!loading && contentItems.length > 0 && (
+          <Typography
+            sx={{
+              fontWeight: 800,
+              color: '#fff',
+              letterSpacing: '-0.03em',
+              fontSize: { xs: '1.2rem', sm: '1.4rem', md: '1.5rem' },
+              mb: 2.5,
+            }}
+          >
+            {categories.find((c) => c.id === selectedCategory)?.label || 'For you'}
+          </Typography>
+        )}
         {loading ? (
           <Box
             sx={{

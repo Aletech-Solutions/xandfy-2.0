@@ -41,7 +41,7 @@ const getGradient = (id) => gradients[id % gradients.length]
 const PAGE_SIZE = 24
 
 // TV-friendly category tab component
-const CategoryTab = ({ label, icon, count, focused, onClick, tabRef }) => {
+const CategoryTab = ({ label, icon, count, focused, selected, onClick, tabRef }) => {
   const Icon = icon
   return (
     <Box
@@ -52,7 +52,7 @@ const CategoryTab = ({ label, icon, count, focused, onClick, tabRef }) => {
         px: { xs: 2, sm: 2.5, md: 3 },
         py: { xs: 1.25, sm: 1.5 },
         cursor: 'pointer',
-        backgroundColor: focused ? '#E53935' : 'rgba(255,255,255,0.08)',
+        backgroundColor: focused || selected ? '#E53935' : 'rgba(255,255,255,0.08)',
         borderRadius: '6px',
         transition: 'all 0.2s ease',
         outline: focused ? '3px solid #fff' : 'none',
@@ -63,7 +63,7 @@ const CategoryTab = ({ label, icon, count, focused, onClick, tabRef }) => {
         alignItems: 'center',
         gap: 1,
         '&:hover': {
-          backgroundColor: focused ? '#E53935' : 'rgba(255,255,255,0.12)',
+          backgroundColor: focused || selected ? '#d32f2f' : 'rgba(255,255,255,0.12)',
         },
       }}
     >
@@ -475,6 +475,7 @@ const Channels = () => {
             icon={category.icon}
             count={category.count}
             focused={navigationMode === 'categories' && categoryNav.focusedIndex === index}
+            selected={activeTab === index}
             onClick={() => {
               setActiveTab(index)
               setNavigationMode('content')
