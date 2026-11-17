@@ -39,4 +39,5 @@ echo "🚀 Starting Xandfy backend..."
 echo ""
 
 # Start the FastAPI application
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+# --reload removed: it restarted the server (killing running downloads) and watched the 692 GB library.
+exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 30

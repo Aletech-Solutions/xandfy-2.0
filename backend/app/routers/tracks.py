@@ -278,25 +278,59 @@ def stream_track(
     )
 
 
+THUMB_CACHE_DIR = os.environ.get("XANDFY_THUMB_CACHE", "/app/data/thumbcache")
+THUMB_WIDTHS = (160, 320, 480, 640)
+THUMB_HEADERS = {"Cache-Control": "private, max-age=604800"}
+
+
+def _resized_thumbnail(src: str, track_id: int, width: int) -> Optional[str]:
+    """Return a cached JPEG of `src` scaled to `width` px (created on first
+    request). The cache key includes the source mtime, so a replaced
+    thumbnail produces a new file."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        mtime = int(os.path.getmtime(src))
+        os.makedirs(THUMB_CACHE_DIR, exist_ok=True)
+        out = os.path.join(THUMB_CACHE_DIR, f"{track_id}_{width}_{mtime}.jpg")
+        if os.path.exists(out):
+            return out
+        with Image.open(src) as im:
+            im = im.convert("RGB")
+            if im.width > width:
+                im = im.resize((width, max(1, round(im.height * width / im.width))), Image.LANCZOS)
+            tmp = out + ".tmp"
+            im.save(tmp, "JPEG", quality=82, optimize=True, progressive=True)
+            os.replace(tmp, out)
+        return out
+    except Exception:
+        return None
+
+
 @router.get("/{track_id}/thumbnail")
 def get_track_thumbnail(
     track_id: int,
+    w: Optional[int] = Query(None, description="Width in px (160/320/480/640); omit for the original"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user_token)
 ):
-    """Get track thumbnail image"""
-    track = db.query(Track).filter(Track.id == track_id).first()
-    if not track:
+    """Get track thumbnail image (optionally a small cached copy)."""
+    row = db.query(Track.thumbnail_path).filter(Track.id == track_id).first()
+    if not row:
         raise HTTPException(status_code=404, detail="Track not found")
-
-    if not track.thumbnail_path or not os.path.exists(track.thumbnail_path):
+    thumb = row[0]
+    if not thumb or not os.path.exists(thumb):
         raise HTTPException(status_code=404, detail="Thumbnail not found")
 
-    return FileResponse(
-        path=track.thumbnail_path,
-        media_type="image/jpeg",
-        filename=os.path.basename(track.thumbnail_path)
-    )
+    if w:
+        width = min(THUMB_WIDTHS, key=lambda x: abs(x - w))
+        small = _resized_thumbnail(thumb, track_id, width)
+        if small:
+            return FileResponse(path=small, media_type="image/jpeg", headers=THUMB_HEADERS)
+
+    return FileResponse(path=thumb, media_type="image/jpeg", headers=THUMB_HEADERS)
 
 
 @router.post("/upload", response_model=TrackResponse)

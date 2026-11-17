@@ -34,7 +34,7 @@ const getThumbnailUrl = (track) => {
   if (!track.thumbnail_path) return null
   const backendUrl = window.location.origin.replace(':8548', ':8547')
   const token = localStorage.getItem('token')
-  return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}`
+  return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}&w=480`
 }
 
 const formatDuration = (seconds) => {
@@ -149,6 +149,8 @@ const TVMusicCard = ({ track, focused, onClick, cardRef }) => (
     >
       {track.thumbnail_path ? (
         <img
+          loading="lazy"
+          decoding="async"
           src={getThumbnailUrl(track)}
           alt={track.title}
           style={{

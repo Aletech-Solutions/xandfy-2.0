@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
-import { Box, useMediaQuery, useTheme, IconButton, Fab } from '@mui/material'
+import { Box, useMediaQuery, useTheme, IconButton, Fab, CircularProgress } from '@mui/material'
 import { Menu as MenuIcon } from '@mui/icons-material'
 import Sidebar from './Sidebar'
 import Player from './Player'
@@ -35,7 +35,17 @@ const Layout = () => {
             pb: { xs: '112px', sm: '100px', md: '100px' },
           }}
         >
-          <Outlet />
+          {/* Pages load on demand; this boundary keeps the sidebar and the
+              player mounted (music keeps playing) while a page loads. */}
+          <Suspense
+            fallback={
+              <Box sx={{ display: 'flex', justifyContent: 'center', pt: 12 }}>
+                <CircularProgress sx={{ color: '#E53935' }} />
+              </Box>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </Box>
       </Box>
 

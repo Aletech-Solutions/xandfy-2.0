@@ -33,7 +33,7 @@ const getThumbnailUrl = (video) => {
   if (!video.thumbnail_path) return null
   const backendUrl = window.location.origin.replace(':8548', ':8547')
   const token = localStorage.getItem('token')
-  return `${backendUrl}/tracks/${video.id}/thumbnail?token=${token}`
+  return `${backendUrl}/tracks/${video.id}/thumbnail?token=${token}&w=480`
 }
 
 const formatDuration = (seconds) => {
@@ -148,6 +148,8 @@ const TVVideoCard = ({ video, focused, onClick, cardRef, onDelete }) => (
     >
       {video.thumbnail_path ? (
         <img
+          loading="lazy"
+          decoding="async"
           src={getThumbnailUrl(video)}
           alt={video.title}
           style={{

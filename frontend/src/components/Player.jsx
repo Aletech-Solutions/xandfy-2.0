@@ -16,7 +16,7 @@ const getThumbnailUrl = (track) => {
   if (!track?.thumbnail_path) return null
   const backendUrl = window.location.origin.replace(':8548', ':8547')
   const token = localStorage.getItem('token')
-  return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}`
+  return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}&w=160`
 }
 
 const Player = ({ onMenuClick, isMobile }) => {
@@ -104,6 +104,8 @@ const Player = ({ onMenuClick, isMobile }) => {
             >
               {thumbnailUrl ? (
                 <img
+                  loading="lazy"
+                  decoding="async"
                   src={thumbnailUrl}
                   alt={currentTrack.title}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
@@ -157,6 +159,8 @@ const Player = ({ onMenuClick, isMobile }) => {
           >
             {thumbnailUrl ? (
               <img
+                loading="lazy"
+                decoding="async"
                 src={thumbnailUrl}
                 alt={currentTrack.title}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}

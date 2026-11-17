@@ -1,545 +1,319 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import {
-  Box,
-  Typography,
-  LinearProgress,
-  List,
-  ListItem,
-  Alert,
-} from '@mui/material'
+import { Box, Typography, LinearProgress, Alert, Chip, CircularProgress } from '@mui/material'
 import {
   CheckCircle as CheckIcon,
   Error as ErrorIcon,
   CloudDownload as DownloadIcon,
   PlaylistPlay as PlaylistIcon,
   Home as HomeIcon,
+  Cancel as CancelIcon,
+  LibraryAddCheck as SkippedIcon,
+  Schedule as QueuedIcon,
+  Add as AddIcon,
 } from '@mui/icons-material'
+import api from '../api/axios'
 import { useTVNavigation } from '../hooks/useTVNavigation'
 
-// TV-friendly button component
-const TVButton = ({ children, onClick, focused, buttonRef, variant = 'contained', icon: Icon, disabled = false }) => (
+const FINAL = ['completed', 'failed', 'cancelled']
+
+const STATUS_LABEL = {
+  starting: 'Starting',
+  fetching_metadata: 'Reading list',
+  downloading: 'Downloading',
+  completed: 'Completed',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+}
+
+const STATUS_COLOR = {
+  completed: '#4CAF50',
+  failed: '#E53935',
+  cancelled: '#9E9E9E',
+}
+
+const ActionButton = ({ children, onClick, focused, buttonRef, icon: Icon, variant = 'contained' }) => (
   <Box
     ref={buttonRef}
-    onClick={disabled ? undefined : onClick}
+    onClick={onClick}
     tabIndex={0}
+    role="button"
+    onKeyDown={(e) => e.key === 'Enter' && onClick()}
     sx={{
-      px: 4,
-      py: 2.5,
-      cursor: disabled ? 'not-allowed' : 'pointer',
-      backgroundColor: disabled
-        ? 'rgba(255,255,255,0.1)'
-        : variant === 'contained'
-          ? (focused ? '#d32f2f' : '#E53935')
-          : 'rgba(255,255,255,0.08)',
+      px: { xs: 2.5, md: 4 },
+      py: { xs: 1.25, md: 2 },
+      cursor: 'pointer',
+      backgroundColor: variant === 'contained' ? (focused ? '#d32f2f' : '#E53935') : 'rgba(255,255,255,0.08)',
       borderRadius: '12px',
-      transition: 'all 0.2s ease',
-      outline: focused ? '4px solid #fff' : 'none',
-      outlineOffset: '4px',
-      transform: focused ? 'scale(1.05)' : 'scale(1)',
-      boxShadow: focused ? '0 8px 32px rgba(229,57,53,0.6)' : '0 2px 8px rgba(0,0,0,0.3)',
-      opacity: disabled ? 0.5 : 1,
+      outline: focused ? '3px solid #fff' : 'none',
+      outlineOffset: '3px',
+      transition: 'background-color 0.15s ease, transform 0.15s ease',
+      transform: focused ? 'scale(1.04)' : 'none',
       display: 'flex',
       alignItems: 'center',
-      justifyContent: 'center',
-      gap: 1.5,
-      '&:hover': {
-        backgroundColor: disabled
-          ? 'rgba(255,255,255,0.1)'
-          : variant === 'contained'
-            ? (focused ? '#d32f2f' : '#c62828')
-            : 'rgba(255,255,255,0.12)',
-        transform: disabled ? 'scale(1)' : (focused ? 'scale(1.05)' : 'scale(1.02)'),
-      },
+      gap: 1,
+      '&:hover': { backgroundColor: variant === 'contained' ? '#c62828' : 'rgba(255,255,255,0.14)' },
     }}
   >
-    {Icon && <Icon sx={{ fontSize: 28, color: '#fff' }} />}
-    <Typography
-      sx={{
-        color: '#fff',
-        fontWeight: 700,
-        fontSize: '1.3rem',
-        letterSpacing: '-0.01em',
-        whiteSpace: 'nowrap',
-      }}
-    >
+    {Icon && <Icon sx={{ fontSize: { xs: 20, md: 26 }, color: '#fff' }} />}
+    <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: { xs: '0.95rem', md: '1.15rem' }, whiteSpace: 'nowrap' }}>
       {children}
     </Typography>
   </Box>
 )
 
+const ItemIcon = ({ status, percent }) => {
+  const size = { xs: 22, md: 28 }
+  if (status === 'done') return <CheckIcon sx={{ color: '#4CAF50', fontSize: size }} />
+  if (status === 'skipped') return <SkippedIcon sx={{ color: '#64B5F6', fontSize: size }} />
+  if (status === 'error') return <ErrorIcon sx={{ color: '#E53935', fontSize: size }} />
+  if (status === 'cancelled') return <CancelIcon sx={{ color: '#757575', fontSize: size }} />
+  if (status === 'queued') return <QueuedIcon sx={{ color: 'rgba(255,255,255,0.35)', fontSize: size }} />
+  return (
+    <Box sx={{ position: 'relative', display: 'inline-flex', width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
+      <CircularProgress
+        size={28}
+        thickness={5}
+        variant={percent > 0 ? 'determinate' : 'indeterminate'}
+        value={percent}
+        sx={{ color: '#E53935' }}
+      />
+    </Box>
+  )
+}
+
 const ImportProgress = () => {
   const { jobId } = useParams()
   const navigate = useNavigate()
-  const [status, setStatus] = useState('starting')
-  const [progress, setProgress] = useState(0)
-  const [message, setMessage] = useState('Iniciando...')
-  const [totalTracks, setTotalTracks] = useState(0)
-  const [current, setCurrent] = useState(0)
-  const [tracks, setTracks] = useState([])
-  const [playlistId, setPlaylistId] = useState(null)
-  const [error, setError] = useState(null)
+  const [job, setJob] = useState(null)
+  const [connError, setConnError] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
+  const [filter, setFilter] = useState('all')
+  const retryRef = useRef(0)
 
+  // Live updates over SSE; reconnects with backoff. Each message is the full
+  // job state, so nothing is lost while disconnected.
   useEffect(() => {
+    let es = null
+    let timer = null
+    let closed = false
     const backendUrl = window.location.origin.replace(':8548', ':8547')
-    const token = localStorage.getItem('token')
-    const eventSource = new EventSource(
-      `${backendUrl}/youtube/jobs/${jobId}/stream?token=${token}`
-    )
 
-    eventSource.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data)
-        
-        if (data.keepalive) return
-        
-        if (data.error) {
-          setError(data.error)
-          setStatus('failed')
-          eventSource.close()
-          return
+    const connect = () => {
+      const token = localStorage.getItem('token')
+      es = new EventSource(`${backendUrl}/youtube/jobs/${jobId}/stream?token=${token}`)
+      es.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data)
+          if (data.error) {
+            setConnError(data.error)
+            return
+          }
+          retryRef.current = 0
+          setConnError(null)
+          setJob(data)
+          if (FINAL.includes(data.status)) {
+            closed = true
+            es.close()
+          }
+        } catch (err) {
+          console.error('Bad SSE message', err)
         }
-
-        setStatus(data.status)
-        setMessage(data.message || '')
-        
-        if (data.progress !== undefined) {
-          setProgress(data.progress)
-        }
-        
-        if (data.total_tracks) {
-          setTotalTracks(data.total_tracks)
-        }
-        
-        if (data.current) {
-          setCurrent(data.current)
-        }
-        
-        if (data.track_name) {
-          setTracks(prev => {
-            const newTrack = {
-              name: data.track_name,
-              status: data.downloaded ? 'success' : data.error ? 'error' : 'downloading',
-              error: data.error
+      }
+      es.onerror = () => {
+        es.close()
+        if (closed) return
+        retryRef.current += 1
+        const delay = Math.min(15000, 1000 * 2 ** Math.min(retryRef.current, 4))
+        setConnError(`Connection lost, reconnecting in ${Math.round(delay / 1000)} s...`)
+        timer = setTimeout(async () => {
+          // Job unknown (e.g. server restarted)? Stop retrying.
+          try {
+            await api.get(`/youtube/jobs/${jobId}`)
+          } catch (e) {
+            if (e.response?.status === 404) {
+              closed = true
+              setConnError('This import is no longer on the server (it may have restarted).')
+              return
             }
-            
-            // Check if track already exists in list
-            const existingIndex = prev.findIndex(t => t.name === data.track_name)
-            
-            if (existingIndex !== -1) {
-              // Update existing track
-              const updated = [...prev]
-              updated[existingIndex] = newTrack
-              return updated
-            } else {
-              // Add new track
-              return [newTrack, ...prev].slice(0, 20)
-            }
-          })
-        }
-        
-        if (data.playlist_id) {
-          setPlaylistId(data.playlist_id)
-        }
-        
-        if (data.status === 'completed' || data.status === 'failed') {
-          eventSource.close()
-        }
-      } catch (err) {
-        console.error('Error parsing SSE data:', err)
+          }
+          if (!closed) connect()
+        }, delay)
       }
     }
-
-    eventSource.onerror = (err) => {
-      console.error('EventSource error:', err)
-      eventSource.close()
-      setError('Conexão perdida com o servidor')
-      setStatus('failed')
-    }
-
+    connect()
     return () => {
-      eventSource.close()
+      closed = true
+      if (es) es.close()
+      if (timer) clearTimeout(timer)
     }
   }, [jobId])
 
-  const getStatusColor = () => {
-    switch (status) {
-      case 'completed':
-        return 'success'
-      case 'failed':
-        return 'error'
-      case 'downloading':
-        return 'primary'
-      default:
-        return 'info'
+  const handleCancel = useCallback(async () => {
+    setCancelling(true)
+    try {
+      await api.post(`/youtube/jobs/${jobId}/cancel`)
+    } catch (e) {
+      setCancelling(false)
     }
-  }
+  }, [jobId])
 
-  const handleViewPlaylist = () => {
-    if (playlistId) {
-      navigate(`/playlist/${playlistId}`)
-    }
-  }
+  const status = job?.status || 'starting'
+  const isFinal = FINAL.includes(status)
+  const counts = job?.counts || {}
+  const items = job?.items || []
+  const finished = (counts.done || 0) + (counts.skipped || 0) + (counts.error || 0)
 
-  // Available buttons based on status
-  const availableButtons = []
-  if (status === 'completed' && playlistId) {
-    availableButtons.push({ id: 'view', label: 'View Playlist', action: handleViewPlaylist, icon: PlaylistIcon })
-  }
-  if (status === 'failed') {
-    availableButtons.push({ id: 'home', label: 'Back to Home', action: () => navigate('/'), icon: HomeIcon })
-  }
+  const buttons = []
+  if (!isFinal) buttons.push({ id: 'cancel', label: cancelling ? 'Cancelling...' : 'Cancel', action: handleCancel, icon: CancelIcon, variant: 'outlined' })
+  if (isFinal && job?.playlist_id) buttons.push({ id: 'view', label: 'View playlist', action: () => navigate(`/playlist/${job.playlist_id}`), icon: PlaylistIcon })
+  if (isFinal) buttons.push({ id: 'again', label: 'New import', action: () => navigate('/import'), icon: AddIcon, variant: job?.playlist_id ? 'outlined' : 'contained' })
+  if (isFinal) buttons.push({ id: 'home', label: 'Home', action: () => navigate('/'), icon: HomeIcon, variant: 'outlined' })
 
-  // TV Navigation for buttons
   const buttonNav = useTVNavigation({
-    totalItems: availableButtons.length,
-    onSelect: (index) => availableButtons[index]?.action(),
-    enabled: availableButtons.length > 0,
+    totalItems: buttons.length,
+    onSelect: (i) => buttons[i]?.action(),
+    enabled: buttons.length > 0,
     categoryMode: true,
   })
 
+  // Running items first, then errors, then the rest in list order
+  const order = { downloading: 0, error: 1, queued: 2, done: 3, skipped: 3, cancelled: 4 }
+  const shown = items
+    .filter((i) => filter === 'all' || (filter === 'error' ? i.status === 'error' : filter === 'active' ? ['downloading', 'queued'].includes(i.status) : ['done', 'skipped'].includes(i.status)))
+    .slice()
+    .sort((a, b) => (isFinal ? a.index - b.index : (order[a.status] - order[b.status]) || a.index - b.index))
+
+  const badgeColor = STATUS_COLOR[status] || '#2196F3'
+
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        backgroundColor: '#0f0f0f',
-        pb: 6,
-      }}
-    >
-      {/* TV Header */}
+    <Box sx={{ pb: 6, maxWidth: 1200, mx: 'auto' }}>
+      {/* Header */}
       <Box
         sx={{
-          px: 5,
-          py: 4,
           display: 'flex',
-          alignItems: 'center',
-          gap: 3,
-          borderBottom: '1px solid rgba(255,255,255,0.1)',
-          mb: 4,
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: { xs: 1.5, sm: 2.5 },
+          pl: { xs: 7, md: 0 }, // room for the mobile menu button
+          mb: { xs: 2.5, md: 4 },
         }}
       >
-        <DownloadIcon sx={{ fontSize: 56, color: '#E53935' }} />
-        <Box sx={{ flex: 1 }}>
-          <Typography
-            variant="h3"
-            sx={{
-              fontWeight: 800,
-              color: '#fff',
-              letterSpacing: '-0.03em',
-              mb: 1,
-            }}
-          >
-            Importing Playlist
+        <DownloadIcon sx={{ fontSize: { xs: 36, md: 52 }, color: '#E53935', display: { xs: 'none', sm: 'block' } }} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', fontSize: { xs: '1.5rem', md: '2.4rem' }, lineHeight: 1.2 }}>
+            {job?.media_type === 'video' ? 'Importing videos' : 'Importing music'}
           </Typography>
-          <Typography
-            variant="body1"
-            sx={{
-              color: 'rgba(255,255,255,0.6)',
-              fontSize: '1.2rem',
-            }}
-          >
-            Job ID: {jobId}
+          <Typography noWrap sx={{ color: 'rgba(255,255,255,0.6)', fontSize: { xs: '0.85rem', md: '1.05rem' } }}>
+            {job?.source_title || job?.source_url || jobId}
+            {job?.video_quality ? ` · ${job.video_quality}` : ''}
           </Typography>
         </Box>
-        {/* Status Badge */}
-        <Box
-          sx={{
-            px: 3,
-            py: 1.5,
-            backgroundColor:
-              status === 'completed'
-                ? 'rgba(76,175,80,0.2)'
-                : status === 'failed'
-                  ? 'rgba(229,57,53,0.2)'
-                  : 'rgba(33,150,243,0.2)',
-            borderRadius: '8px',
-            border: `2px solid ${
-              status === 'completed'
-                ? '#4CAF50'
-                : status === 'failed'
-                  ? '#E53935'
-                  : '#2196F3'
-            }`,
-          }}
-        >
-          <Typography
-            sx={{
-              color: '#fff',
-              fontWeight: 700,
-              fontSize: '1.3rem',
-              textTransform: 'capitalize',
-            }}
-          >
-            {status}
-          </Typography>
+        <Box sx={{ px: 2, py: 0.75, borderRadius: '8px', border: `2px solid ${badgeColor}`, backgroundColor: `${badgeColor}22` }}>
+          <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: { xs: '0.9rem', md: '1.1rem' } }}>{STATUS_LABEL[status] || status}</Typography>
         </Box>
       </Box>
 
-      {/* Main Content */}
-      <Box sx={{ px: 5, maxWidth: 1400, mx: 'auto' }}>
-        {/* Error Alert */}
-        {error && (
-          <Alert
-            severity="error"
-            sx={{
-              mb: 4,
-              fontSize: '1.2rem',
-              py: 2,
-              backgroundColor: 'rgba(229,57,53,0.15)',
-              border: '2px solid #E53935',
-              '& .MuiAlert-icon': {
-                fontSize: 32,
-              },
-            }}
-          >
-            {error}
-          </Alert>
-        )}
+      {connError && (
+        <Alert severity={isFinal ? 'error' : 'warning'} sx={{ mb: 2.5 }}>{connError}</Alert>
+      )}
+      {status === 'failed' && job?.errors?.length > 0 && (
+        <Alert severity="error" sx={{ mb: 2.5, wordBreak: 'break-word' }}>{job.errors[job.errors.length - 1]}</Alert>
+      )}
 
-        {/* Progress Section */}
-        <Box
-          sx={{
-            backgroundColor: '#1a1a1a',
-            borderRadius: '16px',
-            p: 5,
-            mb: 4,
-            border: '1px solid rgba(255,255,255,0.1)',
-          }}
-        >
-          {/* Progress Message and Count */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3, alignItems: 'center' }}>
-            <Typography
-              sx={{
-                color: '#fff',
-                fontSize: '1.5rem',
-                fontWeight: 600,
-              }}
-            >
-              {message}
-            </Typography>
-            <Typography
-              sx={{
-                color: 'rgba(255,255,255,0.7)',
-                fontSize: '1.8rem',
-                fontWeight: 700,
-                fontFamily: 'monospace',
-              }}
-            >
-              {current}/{totalTracks}
-            </Typography>
-          </Box>
-
-          {/* Progress Bar */}
-          <Box sx={{ mb: 2 }}>
-            <LinearProgress
-              variant="determinate"
-              value={progress}
-              sx={{
-                height: 20,
-                borderRadius: 10,
-                backgroundColor: '#282828',
-                '& .MuiLinearProgress-bar': {
-                  backgroundColor: '#E53935',
-                  borderRadius: 10,
-                },
-              }}
-            />
-          </Box>
-
-          {/* Progress Percentage */}
-          <Typography
-            sx={{
-              color: '#E53935',
-              fontSize: '2rem',
-              fontWeight: 800,
-              textAlign: 'center',
-              fontFamily: 'monospace',
-            }}
-          >
-            {progress}%
+      {/* Progress card */}
+      <Box sx={{ backgroundColor: '#1a1a1a', borderRadius: '16px', p: { xs: 2, md: 4 }, mb: 3, border: '1px solid rgba(255,255,255,0.08)' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 2, mb: 1.5 }}>
+          <Typography sx={{ color: '#fff', fontSize: { xs: '1rem', md: '1.3rem' }, fontWeight: 600, minWidth: 0, wordBreak: 'break-word' }}>
+            {job?.message || 'Starting...'}
+          </Typography>
+          <Typography sx={{ color: '#E53935', fontSize: { xs: '1.4rem', md: '2rem' }, fontWeight: 800, fontFamily: 'monospace' }}>
+            {job?.progress ?? 0}%
           </Typography>
         </Box>
-
-        {/* Action Buttons */}
-        {availableButtons.length > 0 && (
-          <Box
-            sx={{
-              display: 'flex',
-              gap: 3,
-              justifyContent: 'center',
-              mb: 4,
-            }}
-          >
-            {availableButtons.map((button, index) => (
-              <TVButton
-                key={button.id}
-                onClick={button.action}
-                focused={buttonNav.focusedIndex === index}
-                buttonRef={(el) => buttonNav.registerItem(index, el)}
-                icon={button.icon}
-              >
-                {button.label}
-              </TVButton>
+        <LinearProgress
+          variant={status === 'fetching_metadata' || !job ? 'indeterminate' : 'determinate'}
+          value={job?.progress ?? 0}
+          sx={{ height: { xs: 10, md: 16 }, borderRadius: 8, backgroundColor: '#282828', '& .MuiLinearProgress-bar': { backgroundColor: '#E53935', borderRadius: 8 } }}
+        />
+        {items.length > 0 && (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>
+            {[
+              ['all', `All ${items.length}`],
+              ['active', `Active ${(counts.downloading || 0) + (counts.queued || 0)}`],
+              ['ok', `Done ${(counts.done || 0) + (counts.skipped || 0)}`],
+              ['error', `Errors ${counts.error || 0}`],
+            ].map(([key, label]) => (
+              <Chip
+                key={key}
+                label={label}
+                onClick={() => setFilter(key)}
+                size="small"
+                sx={{
+                  fontWeight: 600,
+                  color: '#fff',
+                  backgroundColor: filter === key ? '#E53935' : 'rgba(255,255,255,0.08)',
+                  '&:hover': { backgroundColor: filter === key ? '#d32f2f' : 'rgba(255,255,255,0.15)' },
+                }}
+              />
             ))}
-          </Box>
-        )}
-
-        {/* Track List */}
-        {tracks.length > 0 && (
-          <Box
-            sx={{
-              backgroundColor: '#1a1a1a',
-              borderRadius: '16px',
-              p: 4,
-              border: '1px solid rgba(255,255,255,0.1)',
-            }}
-          >
-            <Typography
-              variant="h4"
-              sx={{
-                mb: 3,
-                fontWeight: 700,
-                color: '#fff',
-                letterSpacing: '-0.02em',
-              }}
-            >
-              Imported Tracks
-            </Typography>
-            <List sx={{ p: 0 }}>
-              {tracks.map((track, index) => (
-                <ListItem
-                  key={index}
-                  sx={{
-                    px: 3,
-                    py: 2.5,
-                    mb: 1.5,
-                    backgroundColor: 'rgba(255,255,255,0.03)',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(255,255,255,0.05)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 2,
-                    transition: 'all 0.2s ease',
-                    '&:hover': {
-                      backgroundColor: 'rgba(255,255,255,0.05)',
-                    },
-                  }}
-                >
-                  {/* Track Number */}
-                  <Typography
-                    sx={{
-                      color: 'rgba(255,255,255,0.4)',
-                      fontSize: '1.2rem',
-                      fontWeight: 700,
-                      minWidth: 40,
-                      fontFamily: 'monospace',
-                    }}
-                  >
-                    {index + 1}
-                  </Typography>
-
-                  {/* Track Name */}
-                  <Box sx={{ flex: 1 }}>
-                    <Typography
-                      sx={{
-                        color: track.status === 'error' ? '#E53935' : '#f0f0f0',
-                        fontSize: '1.3rem',
-                        fontWeight: 600,
-                        letterSpacing: '-0.01em',
-                        mb: track.error ? 0.5 : 0,
-                      }}
-                    >
-                      {track.name}
-                    </Typography>
-                    {track.error && (
-                      <Typography
-                        sx={{
-                          color: 'rgba(229,57,53,0.8)',
-                          fontSize: '1.1rem',
-                          fontWeight: 500,
-                        }}
-                      >
-                        {track.error}
-                      </Typography>
-                    )}
-                  </Box>
-
-                  {/* Status Icon */}
-                  {track.status === 'success' ? (
-                    <CheckIcon
-                      sx={{
-                        color: '#4CAF50',
-                        fontSize: 36,
-                      }}
-                    />
-                  ) : track.status === 'error' ? (
-                    <ErrorIcon
-                      sx={{
-                        color: '#E53935',
-                        fontSize: 36,
-                      }}
-                    />
-                  ) : (
-                    <Box
-                      sx={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: '50%',
-                        border: '3px solid rgba(255,255,255,0.3)',
-                        borderTopColor: '#E53935',
-                        animation: 'spin 1s linear infinite',
-                        '@keyframes spin': {
-                          '0%': { transform: 'rotate(0deg)' },
-                          '100%': { transform: 'rotate(360deg)' },
-                        },
-                      }}
-                    />
-                  )}
-                </ListItem>
-              ))}
-            </List>
-          </Box>
-        )}
-
-        {/* Navigation Hint */}
-        {availableButtons.length > 0 && (
-          <Box
-            sx={{
-              position: 'fixed',
-              bottom: 30,
-              right: 30,
-              backgroundColor: 'rgba(0,0,0,0.85)',
-              backdropFilter: 'blur(10px)',
-              px: 4,
-              py: 2.5,
-              borderRadius: '12px',
-              border: '1px solid rgba(255,255,255,0.15)',
-            }}
-          >
-            <Typography
-              variant="caption"
-              sx={{
-                color: '#909090',
-                display: 'block',
-                mb: 0.5,
-                fontSize: '1rem',
-              }}
-            >
-              Use arrow keys to navigate
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                color: '#fff',
-                fontWeight: 600,
-                fontSize: '1.1rem',
-              }}
-            >
-              Press Enter to select
+            <Typography sx={{ ml: 'auto', color: 'rgba(255,255,255,0.5)', fontFamily: 'monospace', alignSelf: 'center' }}>
+              {finished}/{items.length}
             </Typography>
           </Box>
         )}
       </Box>
+
+      {/* Buttons */}
+      {buttons.length > 0 && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, justifyContent: { xs: 'stretch', sm: 'center' }, mb: 3 }}>
+          {buttons.map((b, i) => (
+            <ActionButton key={b.id} onClick={b.action} icon={b.icon} variant={b.variant} focused={buttonNav.focusedIndex === i} buttonRef={(el) => buttonNav.registerItem(i, el)}>
+              {b.label}
+            </ActionButton>
+          ))}
+        </Box>
+      )}
+
+      {/* Items */}
+      {shown.length > 0 && (
+        <Box sx={{ backgroundColor: '#1a1a1a', borderRadius: '16px', p: { xs: 1, md: 2 }, border: '1px solid rgba(255,255,255,0.08)' }}>
+          {shown.map((t) => (
+            <Box
+              key={t.index}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: { xs: 1.25, md: 2 },
+                px: { xs: 1, md: 2 },
+                py: { xs: 1, md: 1.5 },
+                borderRadius: '10px',
+                '&:not(:last-of-type)': { borderBottom: '1px solid rgba(255,255,255,0.04)' },
+              }}
+            >
+              <Typography sx={{ color: 'rgba(255,255,255,0.35)', fontFamily: 'monospace', minWidth: { xs: 26, md: 36 }, fontSize: { xs: '0.8rem', md: '1rem' } }}>
+                {t.index + 1}
+              </Typography>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography noWrap sx={{ color: t.status === 'error' ? '#EF9A9A' : '#f0f0f0', fontWeight: 600, fontSize: { xs: '0.9rem', md: '1.05rem' } }}>
+                  {t.name}
+                </Typography>
+                <Typography noWrap sx={{ color: 'rgba(255,255,255,0.5)', fontSize: { xs: '0.75rem', md: '0.9rem' } }}>
+                  {t.status === 'error' ? t.error : t.status === 'skipped' ? `${t.artist} · already in library` : t.status === 'downloading' ? `${t.artist} · ${t.percent || 0}%` : t.artist}
+                </Typography>
+                {t.status === 'downloading' && (
+                  <LinearProgress
+                    variant={t.percent > 0 ? 'determinate' : 'indeterminate'}
+                    value={t.percent || 0}
+                    sx={{ mt: 0.75, height: 4, borderRadius: 2, backgroundColor: '#2a2a2a', '& .MuiLinearProgress-bar': { backgroundColor: '#E53935' } }}
+                  />
+                )}
+              </Box>
+              <ItemIcon status={t.status} percent={t.percent || 0} />
+            </Box>
+          ))}
+        </Box>
+      )}
     </Box>
   )
 }

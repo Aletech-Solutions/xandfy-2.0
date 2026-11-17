@@ -11,4 +11,4 @@ python-dotenv
 email-validator
 mutagen
 apscheduler==3.10.4
-psutil
+psutilpillow

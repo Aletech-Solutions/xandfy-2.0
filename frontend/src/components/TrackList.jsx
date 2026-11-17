@@ -42,7 +42,7 @@ const getThumbnailUrl = (track) => {
   if (!track.thumbnail_path) return null
   const backendUrl = window.location.origin.replace(':8548', ':8547')
   const token = localStorage.getItem('token')
-  return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}`
+  return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}&w=480`
 }
 
 const TrackList = ({ tracks, onDelete, showDelete = false }) => {
@@ -102,6 +102,7 @@ const TrackList = ({ tracks, onDelete, showDelete = false }) => {
                     <>
                       <CardMedia
                         component="img"
+                        loading="lazy"
                         image={getThumbnailUrl(track)}
                         alt={track.title}
                         sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

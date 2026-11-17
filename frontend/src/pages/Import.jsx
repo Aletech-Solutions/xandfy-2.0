@@ -18,6 +18,7 @@ import {
   HighQuality,
 } from '@mui/icons-material'
 import api from '../api/axios'
+import RecentImports from '../components/RecentImports'
 import { useTVNavigation } from '../hooks/useTVNavigation'
 
 const QUALITY_OPTIONS = ['1080p', '720p', '480p', '360p']
@@ -470,6 +471,8 @@ const Import = () => {
           />
         </Box>
       </Box>
+
+      <RecentImports />
     </Box>
   )
 }

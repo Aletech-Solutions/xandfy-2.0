@@ -1,4 +1,5 @@
 import os
+import time
 import logging
 from pathlib import Path
 from typing import List, Set
@@ -60,9 +61,10 @@ class MusicScanner:
         
         try:
             # Get all existing tracks from database
-            existing_tracks = db.query(Track).all()
-            existing_file_paths = {track.file_path for track in existing_tracks if track.file_path}
-            stats["total_in_db"] = len(existing_tracks)
+            # Only the paths are needed - loading 10k+ full ORM rows every
+            # 5 minutes was wasted work.
+            existing_file_paths = {row[0] for row in db.query(Track.file_path).all() if row[0]}
+            stats["total_in_db"] = len(existing_file_paths)
             
             logger.info(f"📊 Files currently in database: {stats['total_in_db']}")
             
@@ -83,7 +85,13 @@ class MusicScanner:
                 # Skip if already in database
                 if file_path_str in existing_file_paths:
                     stats["skipped_files"] += 1
-                    logger.debug(f"   ⏭️  Skipped (already in DB): {file_path.name}")
+                    continue
+
+                # Leave files still being written/moved for the next scan
+                try:
+                    if os.path.getmtime(file_path_str) > time.time() - 120:
+                        continue
+                except OSError:
                     continue
                 
                 # Process each file in its own nested transaction (savepoint)
@@ -138,13 +146,30 @@ class MusicScanner:
         logger.info(f"   Audio formats: {self.audio_formats}")
         logger.info(f"   Video formats: {self.video_formats}")
         
-        for file_path in self.music_path.rglob("*"):
-            if file_path.is_file():
-                suffix = file_path.suffix.lower()
-                if suffix in self.supported_formats:
-                    media_files.append(file_path)
-                    # Count by format
-                    files_by_format[suffix] = files_by_format.get(suffix, 0) + 1
+        # os.scandir reuses the directory entry type, so (unlike rglob +
+        # is_file) it doesn't stat every one of the ~21k files on the NTFS/USB
+        # disk. Files changed in the last 2 minutes are left for the next scan
+        # so an import that is still finishing isn't indexed twice (checked
+        # in scan_and_update, only for files not already in the database).
+        stack = [str(self.music_path)]
+        while stack:
+            current = stack.pop()
+            try:
+                with os.scandir(current) as it:
+                    for entry in it:
+                        try:
+                            if entry.is_dir(follow_symlinks=False):
+                                stack.append(entry.path)
+                                continue
+                            suffix = os.path.splitext(entry.name)[1].lower()
+                            if suffix not in self.supported_formats or ".part" in entry.name or ".temp." in entry.name:
+                                continue
+                        except OSError:
+                            continue
+                        media_files.append(Path(entry.path))
+                        files_by_format[suffix] = files_by_format.get(suffix, 0) + 1
+            except OSError as e:
+                logger.warning(f"   Cannot read {current}: {e}")
         
         logger.info(f"📁 Found {len(media_files)} media files total")
         for fmt, count in sorted(files_by_format.items()):

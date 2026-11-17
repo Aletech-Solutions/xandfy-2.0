@@ -7,7 +7,9 @@ settings = get_settings()
 
 engine = create_engine(
     settings.DATABASE_URL,
-    connect_args={"check_same_thread": False}
+    # timeout: wait up to 30 s for a write lock (scanner + downloads + API share
+    # one SQLite file) instead of failing with "database is locked".
+    connect_args={"check_same_thread": False, "timeout": 30}
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

@@ -1,24 +1,32 @@
+import { lazy, Suspense } from 'react'
+import { Box, CircularProgress } from '@mui/material'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { ThemeProvider, CssBaseline } from '@mui/material'
 import { AuthProvider } from './contexts/AuthContext'
 import { PlayerProvider } from './contexts/PlayerContext'
 import theme from './theme'
 import Layout from './components/Layout'
-import Login from './pages/Login.jsx'
-import Register from './pages/Register.jsx'
-import Home from './pages/Home.jsx'
-import Search from './pages/Search.jsx'
-import Artist from './pages/Artist.jsx'
-import Playlist from './pages/Playlist.jsx'
-import Library from './pages/Library.jsx'
-import ImportProgress from './pages/ImportProgress.jsx'
-import Import from './pages/Import.jsx'
-import Channels from './pages/Channels.jsx'
-import Channel from './pages/Channel.jsx'
-import Videos from './pages/Videos.jsx'
-import Music from './pages/Music.jsx'
-import VideoPlayerPage from './pages/VideoPlayer.jsx'
+const Login = lazy(() => import('./pages/Login.jsx'))
+const Register = lazy(() => import('./pages/Register.jsx'))
+const Home = lazy(() => import('./pages/Home.jsx'))
+const Search = lazy(() => import('./pages/Search.jsx'))
+const Artist = lazy(() => import('./pages/Artist.jsx'))
+const Playlist = lazy(() => import('./pages/Playlist.jsx'))
+const Library = lazy(() => import('./pages/Library.jsx'))
+const ImportProgress = lazy(() => import('./pages/ImportProgress.jsx'))
+const Import = lazy(() => import('./pages/Import.jsx'))
+const Channels = lazy(() => import('./pages/Channels.jsx'))
+const Channel = lazy(() => import('./pages/Channel.jsx'))
+const Videos = lazy(() => import('./pages/Videos.jsx'))
+const Music = lazy(() => import('./pages/Music.jsx'))
+const VideoPlayerPage = lazy(() => import('./pages/VideoPlayer.jsx'))
 import ProtectedRoute from './components/ProtectedRoute'
+
+const PageLoader = () => (
+  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
+    <CircularProgress sx={{ color: '#E53935' }} />
+  </Box>
+)
 
 function App() {
   return (
@@ -27,6 +35,7 @@ function App() {
       <AuthProvider>
         <PlayerProvider>
           <Router>
+            <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -53,6 +62,7 @@ function App() {
               </Route>
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
+            </Suspense>
           </Router>
         </PlayerProvider>
       </AuthProvider>
