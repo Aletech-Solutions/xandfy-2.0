@@ -1,5 +1,7 @@
 import { createContext, useContext, useState, useRef, useEffect } from 'react'
 import api from '../api/axios'
+import { useOffline } from './OfflineContext'
+import { API_BASE } from '../api/base'
 
 const PlayerContext = createContext()
 
@@ -19,6 +21,7 @@ export const PlayerProvider = ({ children }) => {
   const [queue, setQueue] = useState([])
   const [currentIndex, setCurrentIndex] = useState(-1)
   const audioRef = useRef(new Audio())
+  const offline = useOffline()
   const videoRef = useRef(null) // For video playback
 
   useEffect(() => {
@@ -53,9 +56,14 @@ export const PlayerProvider = ({ children }) => {
 
   const playTrack = async (track, trackQueue = [], startIndex = 0) => {
     try {
-      const backendUrl = window.location.origin.replace(':8548', ':8547')
+      const backendUrl = API_BASE
       const token = localStorage.getItem('token')
-      const streamUrl = `${backendUrl}/tracks/${track.id}/stream?token=${token}`
+      let streamUrl = `${backendUrl}/tracks/${track.id}/stream?token=${token}`
+      // Saved on this device? Play the local copy (works offline, saves data)
+      if (offline?.downloads[track.id]) {
+        const local = await offline.mediaUrl(track.id)
+        if (local) streamUrl = local
+      }
 
       const isVideo = track.media_type === 'video'
 

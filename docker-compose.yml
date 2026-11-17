@@ -41,6 +41,25 @@ services:
       - xandfy-network
     restart: unless-stopped
 
+  # HTTPS for the PWA (see Caddyfile)
+  https:
+    image: caddy:2.8-alpine
+    container_name: xandfy-https
+    ports:
+      - "8549:8549"
+      - "8550:8550"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - xandfy-caddy-data:/data
+    depends_on:
+      - frontend
+    networks:
+      - xandfy-network
+    restart: unless-stopped
+
 networks:
   xandfy-network:
     driver: bridge
+
+volumes:
+  xandfy-caddy-data:

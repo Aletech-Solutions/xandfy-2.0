@@ -14,6 +14,7 @@ import {
 } from '@mui/icons-material'
 import api from '../api/axios'
 import { useTVNavigation } from '../hooks/useTVNavigation'
+import { API_BASE } from '../api/base'
 
 const FINAL = ['completed', 'failed', 'cancelled']
 
@@ -97,7 +98,7 @@ const ImportProgress = () => {
     let es = null
     let timer = null
     let closed = false
-    const backendUrl = window.location.origin.replace(':8548', ':8547')
+    const backendUrl = API_BASE
 
     const connect = () => {
       const token = localStorage.getItem('token')

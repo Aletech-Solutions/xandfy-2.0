@@ -9,6 +9,7 @@ import {
   SubscriptionsRounded,
   LogoutRounded,
   AddRounded,
+  DownloadForOfflineRounded,
 } from '@mui/icons-material'
 import { useAuth } from '../contexts/AuthContext'
 import { c } from './ui/tokens'
@@ -33,7 +34,10 @@ const sections = [
   },
   {
     title: 'You',
-    items: [{ text: 'Library', icon: LibraryMusicRounded, path: '/library' }],
+    items: [
+      { text: 'Library', icon: LibraryMusicRounded, path: '/library' },
+      { text: 'Downloads', icon: DownloadForOfflineRounded, path: '/downloads' },
+    ],
   },
 ]
 

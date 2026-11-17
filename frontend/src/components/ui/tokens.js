@@ -1,3 +1,4 @@
+import { API_BASE } from '../../api/base'
 // Design tokens shared by the theme and the ui/ components.
 export const c = {
   bg: '#0a0a0b',
@@ -33,7 +34,7 @@ export const formatDuration = (seconds) => {
 }
 
 export const thumbUrl = (id, w = 480) => {
-  const backendUrl = window.location.origin.replace(':8548', ':8547')
+  const backendUrl = API_BASE
   const token = localStorage.getItem('token')
   return `${backendUrl}/tracks/${id}/thumbnail?token=${token}&w=${w}`
 }

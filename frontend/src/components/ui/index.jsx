@@ -1,6 +1,8 @@
 import { useEffect as _useEffect, useState as _useState } from 'react'
-import { Box, Typography, Skeleton, IconButton } from '@mui/material'
-import { PlayArrowRounded, MusicNoteRounded, SmartDisplayRounded, DeleteOutlineRounded } from '@mui/icons-material'
+import { Box, Typography, Skeleton, IconButton, CircularProgress, Tooltip } from '@mui/material'
+import { PlayArrowRounded, MusicNoteRounded, SmartDisplayRounded, DeleteOutlineRounded, DownloadRounded, DownloadDoneRounded } from '@mui/icons-material'
+import { useEffect, useState } from 'react'
+import { useOffline } from '../../contexts/OfflineContext'
 import { c, radius, focusRing, formatDuration, thumbUrl } from './tokens'
 
 export * from './tokens'
@@ -23,6 +25,18 @@ export const MediaCard = ({ item, focused = false, onClick, cardRef, aspect, onD
   const ratio = (aspect || (isVideo ? 'video' : 'square')) === 'video' ? '16 / 9' : '1 / 1'
   const meta = subtitle ?? (item?.artist?.name || item?.channel?.name || 'Unknown artist')
   const duration = formatDuration(item?.duration)
+  const off = useOffline()
+  const saved = !!off?.downloads[item?.id]
+  const pct = off?.progress[item?.id]
+  // Offline: show the artwork saved on the device
+  const [localArt, setLocalArt] = useState(null)
+  useEffect(() => {
+    let alive = true
+    if (saved && off && !off.online) off.thumbUrl(item.id).then((u) => alive && setLocalArt(u))
+    return () => {
+      alive = false
+    }
+  }, [saved, off?.online, item?.id])
   return (
     <Box
       ref={cardRef}
@@ -40,7 +54,7 @@ export const MediaCard = ({ item, focused = false, onClick, cardRef, aspect, onD
         scrollSnapAlign: 'start',
         '&:hover .mc-art img, &:focus-visible .mc-art img': { transform: 'scale(1.04)' },
         '&:hover .mc-play': { opacity: 1, transform: 'translateY(0)' },
-        '&:hover .mc-del': { opacity: 1 },
+        '&:hover .mc-del, &:hover .mc-dl': { opacity: 1 },
         '&:hover .mc-title': { color: '#fff' },
         ...sx,
       }}
@@ -62,7 +76,7 @@ export const MediaCard = ({ item, focused = false, onClick, cardRef, aspect, onD
             loading="lazy"
             decoding="async"
             alt=""
-            src={thumbUrl(item.id, 480)}
+            src={localArt || thumbUrl(item.id, 480)}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transition: 'transform .35s cubic-bezier(.2,.7,.2,1)' }}
           />
         ) : (
@@ -104,6 +118,37 @@ export const MediaCard = ({ item, focused = false, onClick, cardRef, aspect, onD
         >
           <PlayArrowRounded sx={{ fontSize: 26 }} />
         </Box>
+
+        {off && (
+          <Tooltip title={saved ? 'On this device' : pct !== undefined ? `Downloading ${pct}%` : 'Download'} placement="top" disableInteractive>
+            <Box
+              className={saved || pct !== undefined ? undefined : 'mc-dl'}
+              role="button"
+              aria-label={saved ? 'Downloaded' : 'Download'}
+              onClick={(e) => {
+                e.stopPropagation()
+                if (pct !== undefined) off.cancel(item.id)
+                else if (!saved) off.download(item)
+              }}
+              sx={{
+                position: 'absolute', top: 6, right: onDelete ? 44 : 6, width: 32, height: 32, borderRadius: '50%',
+                display: 'grid', placeItems: 'center', cursor: saved ? 'default' : 'pointer',
+                backgroundColor: saved ? 'rgba(16,185,129,0.92)' : 'rgba(0,0,0,0.6)', color: '#fff',
+                backdropFilter: 'blur(6px)', transition: 'opacity .2s ease, background-color .15s ease',
+                opacity: saved || pct !== undefined ? 1 : { xs: 1, md: 0 },
+                '&:hover': { backgroundColor: saved ? 'rgba(16,185,129,1)' : c.accent },
+              }}
+            >
+              {pct !== undefined ? (
+                <CircularProgress variant={pct > 0 ? 'determinate' : 'indeterminate'} value={pct} size={20} thickness={5} sx={{ color: '#fff' }} />
+              ) : saved ? (
+                <DownloadDoneRounded sx={{ fontSize: 18 }} />
+              ) : (
+                <DownloadRounded sx={{ fontSize: 18 }} />
+              )}
+            </Box>
+          </Tooltip>
+        )}
 
         {onDelete && (
           <IconButton

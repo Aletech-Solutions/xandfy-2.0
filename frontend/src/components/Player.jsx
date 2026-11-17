@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Box, IconButton, Slider, Typography, Paper } from '@mui/material'
 import {
   PlayArrow,
@@ -11,15 +11,28 @@ import {
 } from '@mui/icons-material'
 import { usePlayer } from '../contexts/PlayerContext'
 import AddToPlaylistDialog from './AddToPlaylistDialog'
+import { API_BASE } from '../api/base'
+import { useOffline } from '../contexts/OfflineContext'
 
 const getThumbnailUrl = (track) => {
   if (!track?.thumbnail_path) return null
-  const backendUrl = window.location.origin.replace(':8548', ':8547')
+  const backendUrl = API_BASE
   const token = localStorage.getItem('token')
   return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}&w=160`
 }
 
 const Player = ({ onMenuClick, isMobile }) => {
+  const offline = useOffline()
+  const [localThumb, setLocalThumb] = useState(null)
+  const { currentTrack: _ct } = usePlayer()
+  useEffect(() => {
+    let alive = true
+    setLocalThumb(null)
+    if (_ct && offline.downloads[_ct.id]) offline.thumbUrl(_ct.id).then((u) => alive && setLocalThumb(u))
+    return () => {
+      alive = false
+    }
+  }, [_ct?.id, offline.downloads])
   const {
     currentTrack,
     isPlaying,
@@ -48,7 +61,7 @@ const Player = ({ onMenuClick, isMobile }) => {
     return null
   }
 
-  const thumbnailUrl = getThumbnailUrl(currentTrack)
+  const thumbnailUrl = (!offline.online && localThumb) || getThumbnailUrl(currentTrack)
 
   return (
     <Paper

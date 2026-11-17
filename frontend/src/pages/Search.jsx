@@ -22,6 +22,7 @@ import {
 import api from '../api/axios'
 import { usePlayer } from '../contexts/PlayerContext'
 import { useTVNavigation } from '../hooks/useTVNavigation'
+import { API_BASE } from '../api/base'
 
 // Color gradients for cards without thumbnails
 const gradients = [
@@ -41,7 +42,7 @@ const getGradient = (id) => gradients[id % gradients.length]
 
 const getThumbnailUrl = (track) => {
   if (!track?.thumbnail_path) return null
-  const backendUrl = window.location.origin.replace(':8548', ':8547')
+  const backendUrl = API_BASE
   const token = localStorage.getItem('token')
   return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}&w=480`
 }

@@ -383,3 +383,26 @@ Este projeto é apenas para fins educacionais. Respeite os direitos autorais de 
 ---
 
 Desenvolvido com ❤️ usando FastAPI e React
+
+## Offline downloads & installing Xandfy on your phone (PWA)
+
+- Any song or video can be downloaded with the download button on its card
+  (or "Download" on the video page). Downloads live on that device only and
+  are listed under **Downloads** in the sidebar; they play without a
+  connection. Over HTTPS they are streamed to disk (Cache API); over plain
+  HTTP they are kept in IndexedDB.
+- Installing the app and opening it offline needs HTTPS (browsers only allow
+  service workers on secure origins). The `https` service in
+  `docker-compose.yml` (Caddy, see `Caddyfile`) serves
+  **https://192.168.0.13:8549** with its own certificate authority.
+
+One-time setup per phone:
+1. Open **http://192.168.0.13:8550/ca** and download `xandfy-root-ca.crt`.
+2. Trust it:
+   - Android: Settings > Security > Encryption & credentials > Install a
+     certificate > CA certificate.
+   - iPhone: open the file, Settings > General > VPN & Device Management >
+     install the profile, then Settings > General > About > Certificate Trust
+     Settings > enable full trust for it.
+3. Open **https://192.168.0.13:8549**, log in, then "Install app" (Android
+   Chrome menu) or Share > "Add to Home Screen" (iPhone Safari).

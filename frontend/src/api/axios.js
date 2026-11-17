@@ -1,8 +1,9 @@
 import axios from 'axios'
+import { API_BASE } from './base'
 
 // Use relative URL - nginx will proxy to backend
 const api = axios.create({
-  baseURL: window.location.origin.replace(':8548', ':8547'),
+  baseURL: API_BASE,
 })
 
 api.interceptors.request.use(

@@ -1,0 +1,33 @@
+# HTTPS front door for Xandfy, needed for the installable PWA / offline mode
+# (browsers only allow service workers on HTTPS).
+#
+#   https://192.168.0.13:8549      the app (install it from here)
+#   http://192.168.0.13:8550/ca    Caddy's root certificate, to trust once per device
+#
+# Caddy runs its own small certificate authority ("tls internal"); its keys
+# live in the xandfy-caddy-data volume, so the certificate stays the same
+# across restarts and devices only need to trust it once.
+{
+	local_certs
+	skip_install_trust
+	default_sni 192.168.0.13
+}
+
+https://192.168.0.13:8549 {
+	tls internal
+	encode gzip
+	reverse_proxy frontend:80
+}
+
+http://:8550 {
+	handle /ca {
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition "attachment; filename=xandfy-root-ca.crt"
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		file_server
+	}
+	handle {
+		redir https://192.168.0.13:8549{uri}
+	}
+}

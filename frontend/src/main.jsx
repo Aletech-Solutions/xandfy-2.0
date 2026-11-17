@@ -14,6 +14,14 @@ window.addEventListener(
   true,
 )
 
+// Service worker = installable app that opens offline. Browsers only allow it
+// on HTTPS (or localhost); over plain http://IP it is simply skipped.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW registration failed', e))
+  })
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />

@@ -15,6 +15,8 @@ import {
 } from '@mui/material'
 import {
   ThumbUp,
+  DownloadRounded,
+  DownloadDoneRounded,
   ThumbDown,
   Share,
   PlaylistAdd,
@@ -30,16 +32,18 @@ import api from '../api/axios'
 import { usePlayer } from '../contexts/PlayerContext'
 import { useTVNavigation } from '../hooks/useTVNavigation'
 import AddToPlaylistDialog from '../components/AddToPlaylistDialog'
+import { API_BASE } from '../api/base'
+import { useOffline } from '../contexts/OfflineContext'
 
 const getThumbnailUrl = (video) => {
   if (!video?.thumbnail_path) return null
-  const backendUrl = window.location.origin.replace(':8548', ':8547')
+  const backendUrl = API_BASE
   const token = localStorage.getItem('token')
   return `${backendUrl}/tracks/${video.id}/thumbnail?token=${token}&w=480`
 }
 
 const getStreamUrl = (trackId) => {
-  const backendUrl = window.location.origin.replace(':8548', ':8547')
+  const backendUrl = API_BASE
   const token = localStorage.getItem('token')
   return `${backendUrl}/tracks/${trackId}/stream?token=${token}`
 }
@@ -265,6 +269,9 @@ const VideoPlayerPage = () => {
   const { id } = useParams()
   const navigate = useNavigate()
   const { playTrack, currentTrack } = usePlayer()
+  const offline = useOffline()
+  const savedItem = offline.downloads[Number(id)]
+  const [src, setSrc] = useState(null)
   const videoRef = useRef(null)
   const playerContainerRef = useRef(null)
 
@@ -290,16 +297,28 @@ const VideoPlayerPage = () => {
   const fetchVideo = async () => {
     try {
       setLoading(true)
+      if (!navigator.onLine && savedItem) {
+        setVideo(savedItem)
+        return
+      }
       const response = await api.get(`/tracks/${id}`)
       setVideo(response.data)
     } catch (error) {
-      console.error('Error fetching video:', error)
+      // Server unreachable: fall back to the copy saved on this device
+      if (savedItem) setVideo(savedItem)
+      else console.error('Error fetching video:', error)
     } finally {
       setLoading(false)
     }
   }
 
   const fetchRelatedVideos = async () => {
+    const offlineVideos = () =>
+      Object.values(offline.downloads).filter((v) => v.media_type === 'video' && v.id !== parseInt(id))
+    if (!navigator.onLine) {
+      setRelatedVideos(offlineVideos())
+      return
+    }
     try {
       const response = await api.get('/tracks/search', {
         params: { media_type: 'video', limit: 20 },
@@ -307,8 +326,23 @@ const VideoPlayerPage = () => {
       setRelatedVideos(response.data.items.filter((v) => v.id !== parseInt(id)))
     } catch (error) {
       console.error('Error fetching related videos:', error)
+      setRelatedVideos(offlineVideos())
     }
   }
+
+  // Play the saved copy when this video is downloaded, else stream it
+  useEffect(() => {
+    let alive = true
+    if (!video) return
+    if (offline.downloads[video.id]) {
+      offline.mediaUrl(video.id).then((u) => alive && setSrc(u || getStreamUrl(video.id)))
+    } else {
+      setSrc(getStreamUrl(video.id))
+    }
+    return () => {
+      alive = false
+    }
+  }, [video?.id, offline.downloads])
 
   const handleVideoClick = (relatedVideo) => navigate(`/video/${relatedVideo.id}`)
   const handleChannelClick = () => { if (video?.artist?.id) navigate(`/artist/${video.artist.id}`) }
@@ -326,9 +360,11 @@ const VideoPlayerPage = () => {
   }
 
   const actionButtons = [
-    { label: 'Like', icon: ThumbUp, onClick: () => {} },
-    { label: 'Dislike', icon: ThumbDown, onClick: () => {} },
-    { label: 'Share', icon: Share, onClick: () => {} },
+    offline.downloads[video?.id]
+      ? { label: 'Remove download', icon: DownloadDoneRounded, onClick: () => offline.remove(video.id) }
+      : offline.progress[video?.id] !== undefined
+        ? { label: `Downloading ${offline.progress[video.id]}%`, icon: DownloadRounded, onClick: () => offline.cancel(video.id) }
+        : { label: offline.errors[video?.id] ? 'Retry download' : 'Download', icon: DownloadRounded, onClick: () => video && offline.download(video) },
     { label: 'Save', icon: PlaylistAdd, onClick: () => setAddToPlaylistOpen(true) },
     { label: 'Delete', icon: DeleteIcon, onClick: () => setDeleteOpen(true), destructive: true },
   ]
@@ -476,7 +512,7 @@ const VideoPlayerPage = () => {
                   objectFit: 'contain',
                   backgroundColor: '#000',
                 }}
-                src={getStreamUrl(video.id)}
+                src={src || undefined}
               />
             ) : (
               <Box

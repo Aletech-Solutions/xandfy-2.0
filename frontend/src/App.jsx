@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { ThemeProvider, CssBaseline } from '@mui/material'
 import { AuthProvider } from './contexts/AuthContext'
 import { PlayerProvider } from './contexts/PlayerContext'
+import { OfflineProvider } from './contexts/OfflineContext'
 import theme from './theme'
 import Layout from './components/Layout'
 const Login = lazy(() => import('./pages/Login.jsx'))
@@ -15,6 +16,7 @@ const Playlist = lazy(() => import('./pages/Playlist.jsx'))
 const Library = lazy(() => import('./pages/Library.jsx'))
 const ImportProgress = lazy(() => import('./pages/ImportProgress.jsx'))
 const Import = lazy(() => import('./pages/Import.jsx'))
+const Downloads = lazy(() => import('./pages/Downloads.jsx'))
 const Channels = lazy(() => import('./pages/Channels.jsx'))
 const Channel = lazy(() => import('./pages/Channel.jsx'))
 const Videos = lazy(() => import('./pages/Videos.jsx'))
@@ -33,6 +35,7 @@ function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <AuthProvider>
+        <OfflineProvider>
         <PlayerProvider>
           <Router>
             <Suspense fallback={<PageLoader />}>
@@ -58,6 +61,7 @@ function App() {
                 <Route path="artist/:id" element={<Artist />} />
                 <Route path="playlist/:id" element={<Playlist />} />
                 <Route path="import" element={<Import />} />
+                <Route path="downloads" element={<Downloads />} />
                 <Route path="import/:jobId" element={<ImportProgress />} />
               </Route>
               <Route path="*" element={<Navigate to="/" />} />
@@ -65,6 +69,7 @@ function App() {
             </Suspense>
           </Router>
         </PlayerProvider>
+        </OfflineProvider>
       </AuthProvider>
     </ThemeProvider>
   )

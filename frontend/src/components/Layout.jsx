@@ -1,7 +1,8 @@
-import { useState, Suspense } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { useState, Suspense, useEffect } from 'react'
+import { Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { useOffline } from '../contexts/OfflineContext'
 import { Box, useMediaQuery, useTheme, IconButton, CircularProgress, Typography } from '@mui/material'
-import { Menu as MenuIcon, Search as SearchIcon, GraphicEq } from '@mui/icons-material'
+import { Menu as MenuIcon, Search as SearchIcon, GraphicEq, CloudOffRounded } from '@mui/icons-material'
 import Sidebar from './Sidebar'
 import { c } from './ui/tokens'
 import Player from './Player'
@@ -12,6 +13,13 @@ const Layout = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'))
   const [mobileOpen, setMobileOpen] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
+  const { online } = useOffline()
+
+  // Opened without a connection: go straight to what works offline
+  useEffect(() => {
+    if (!online && location.pathname === '/') navigate('/downloads', { replace: true })
+  }, [online])
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen)
@@ -67,6 +75,32 @@ const Layout = () => {
             <IconButton onClick={() => navigate('/search')} aria-label="Search" sx={{ color: '#f4f4f5' }}>
               <SearchIcon />
             </IconButton>
+          </Box>
+        )}
+        {!online && (
+          <Box
+            role="status"
+            sx={{
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 1,
+              px: 2,
+              py: 0.9,
+              fontSize: 13.5,
+              color: '#fde68a',
+              backgroundColor: 'rgba(251,191,36,0.1)',
+              borderBottom: '1px solid rgba(251,191,36,0.2)',
+            }}
+          >
+            <CloudOffRounded sx={{ fontSize: 18 }} />
+            You're offline. Your downloads still play.
+            {location.pathname !== '/downloads' && (
+              <Box component="span" onClick={() => navigate('/downloads')} sx={{ fontWeight: 700, textDecoration: 'underline', cursor: 'pointer' }}>
+                Open downloads
+              </Box>
+            )}
           </Box>
         )}
         <Box

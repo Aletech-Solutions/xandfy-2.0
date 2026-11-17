@@ -17,6 +17,7 @@ import {
 } from '@mui/material'
 import { PlayArrow, Delete as DeleteIcon, MusicNote, VideoLibrary } from '@mui/icons-material'
 import { usePlayer } from '../contexts/PlayerContext'
+import { API_BASE } from '../api/base'
 
 const gradients = [
   'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -40,7 +41,7 @@ const getGradientForItem = (id) => gradients[id % gradients.length]
 
 const getThumbnailUrl = (track) => {
   if (!track.thumbnail_path) return null
-  const backendUrl = window.location.origin.replace(':8548', ':8547')
+  const backendUrl = API_BASE
   const token = localStorage.getItem('token')
   return `${backendUrl}/tracks/${track.id}/thumbnail?token=${token}&w=480`
 }
