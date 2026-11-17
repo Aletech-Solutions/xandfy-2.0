@@ -1,0 +1,46 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: xandfy-backend
+    ports:
+      - "8547:8000"
+    volumes:
+      - ./musics:/app/music_files
+      - ./database:/app/data
+    env_file:
+      - ./backend/.env
+    environment:
+      - SECRET_KEY=your-secret-key-change-in-production
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=43200
+      - DATABASE_URL=sqlite:////app/data/xandfy.db
+      - MUSIC_STORAGE_PATH=/app/music_files
+    networks:
+      - xandfy-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 600s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: xandfy-frontend
+    ports:
+      - "8548:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - xandfy-network
+    restart: unless-stopped
+
+networks:
+  xandfy-network:
+    driver: bridge

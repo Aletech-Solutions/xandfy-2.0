@@ -1,0 +1,14 @@
+yt-dlp
+fastapi
+uvicorn[standard]
+sqlalchemy
+python-jose[cryptography]
+passlib==1.7.4
+bcrypt==4.0.1
+python-multipart
+pydantic-settings
+python-dotenv
+email-validator
+mutagen
+apscheduler==3.10.4
+psutil
