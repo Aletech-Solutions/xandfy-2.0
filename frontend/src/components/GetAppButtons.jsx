@@ -23,6 +23,7 @@ const caTrusted = () => window.location.protocol === 'https:' && window.isSecure
 const Btn = ({ href, icon: Icon, children, primary, compact, onClick }) => (
   <Box
     component={href ? 'a' : 'button'}
+    type={href ? undefined : 'button'}
     href={href}
     onClick={onClick}
     download={href ? true : undefined}
