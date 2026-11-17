@@ -23,6 +23,7 @@ const Videos = lazy(() => import('./pages/Videos.jsx'))
 const Music = lazy(() => import('./pages/Music.jsx'))
 const VideoPlayerPage = lazy(() => import('./pages/VideoPlayer.jsx'))
 import ProtectedRoute from './components/ProtectedRoute'
+import ErrorBoundary from './components/ErrorBoundary'
 
 const PageLoader = () => (
   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>
@@ -38,6 +39,7 @@ function App() {
         <OfflineProvider>
         <PlayerProvider>
           <Router>
+            <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/login" element={<Login />} />
@@ -67,6 +69,7 @@ function App() {
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>
             </Suspense>
+            </ErrorBoundary>
           </Router>
         </PlayerProvider>
         </OfflineProvider>

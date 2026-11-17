@@ -11,6 +11,7 @@ import {
 } from '@mui/material'
 import { useAuth } from '../contexts/AuthContext'
 import { useTVNavigation } from '../hooks/useTVNavigation'
+import { GraphicEqRounded } from '@mui/icons-material'
 
 const Login = () => {
   const [username, setUsername] = useState('')
