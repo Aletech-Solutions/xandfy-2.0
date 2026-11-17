@@ -16,6 +16,11 @@ settings = get_settings()
 logger = logging.getLogger("xandfy.scanner")
 
 
+# Files found to be extra copies of an already indexed track; skipped on
+# later scans so their metadata isn't re-read every 5 minutes.
+_KNOWN_DUPLICATES: Set[str] = set()
+
+
 class MusicScanner:
     """Scanner que procura por novos arquivos de música/vídeo e atualiza o banco de dados"""
     
@@ -82,8 +87,8 @@ class MusicScanner:
             for file_path in music_files:
                 file_path_str = str(file_path)
                 
-                # Skip if already in database
-                if file_path_str in existing_file_paths:
+                # Skip if already in database (or a known duplicate copy)
+                if file_path_str in existing_file_paths or file_path_str in _KNOWN_DUPLICATES:
                     stats["skipped_files"] += 1
                     continue
 
@@ -99,7 +104,11 @@ class MusicScanner:
                     logger.info(f"   📝 Processing: {file_path.name}")
                     track = self._process_music_file(file_path, db)
                     
-                    if track:
+                    if track and file_path_str in _KNOWN_DUPLICATES:
+                        db.rollback()
+                        stats["skipped_files"] += 1
+                        logger.info(f"      ⏭  Duplicate copy of track {track.id}, ignored")
+                    elif track:
                         db.commit()
                         stats["new_files"] += 1
                         logger.info(f"      ✓ Added to DB (ID: {track.id})")
@@ -256,14 +265,23 @@ class MusicScanner:
             if not title or not title.strip():
                 title = file_path.stem
             
-            # Check if track already exists (by title and artist)
+            # Check if track already exists (same title, artist AND media
+            # type - an MP3 and an MP4 of the same song are two tracks).
             existing_track = db.query(Track).filter(
                 Track.title == title,
-                Track.artist_id == artist.id
+                Track.artist_id == artist.id,
+                Track.media_type == media_type,
             ).first()
             
             if existing_track:
-                # Update file path and metadata if different
+                # A second copy of a file that is already indexed: ignore it.
+                # (Re-pointing the row here made rows flip between the two
+                # files - and between audio and video - on every scan.)
+                if existing_track.file_path != str(file_path) and existing_track.file_path \
+                        and os.path.exists(existing_track.file_path):
+                    _KNOWN_DUPLICATES.add(str(file_path))
+                    return existing_track
+                # Otherwise the old file is gone (renamed/moved): re-point.
                 updated = False
                 if existing_track.file_path != str(file_path):
                     existing_track.file_path = str(file_path)
