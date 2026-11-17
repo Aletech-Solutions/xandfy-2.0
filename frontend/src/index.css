@@ -81,3 +81,42 @@ a {
   outline: 2px solid rgba(229, 57, 53, 0.7);
   outline-offset: 2px;
 }
+
+/* ---- 2026-11 UI pass ---------------------------------------------------- */
+
+/* TV-remote hints only when navigating with keys, and only on big screens */
+html:not([data-input="keyboard"]) .tv-hint {
+  display: none !important;
+}
+@media (max-width: 899px) {
+  .tv-hint {
+    display: none !important;
+  }
+}
+
+/* Lazy images: no alt text flashing while they load, a subtle fade-in, and a
+   dark tile instead of the browser's broken-image icon. */
+img {
+  color: transparent;
+  font-size: 0;
+}
+img[loading="lazy"] {
+  background-color: #1a1a1a;
+}
+img.img-broken {
+  visibility: hidden;
+}
+
+/* Mouse/touch users never see the TV focus ring on the first item */
+html:not([data-input="keyboard"]) [tabindex]:focus {
+  outline: none;
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

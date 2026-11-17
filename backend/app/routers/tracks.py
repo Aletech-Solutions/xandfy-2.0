@@ -6,6 +6,7 @@ from typing import List, Optional
 from datetime import datetime
 from ..database import get_db
 from ..models import Track, Artist, Album, User, UserActivity, PlaylistTrack
+from ..models import TRACK_VISIBLE
 from ..schemas import TrackResponse, PaginatedResponse
 from ..auth import get_current_user, get_current_user_token
 from ..config import get_settings
@@ -31,7 +32,7 @@ def search_tracks(
     base_query = db.query(Track).options(
         joinedload(Track.artist),
         joinedload(Track.album)
-    )
+    ).filter(TRACK_VISIBLE)
 
     if media_type:
         base_query = base_query.filter(Track.media_type == media_type)
@@ -84,9 +85,9 @@ def get_tracks_stats(
     ).scalar() or 0
     audio_hours = round(audio_duration / 3600, 1)
 
-    video_count = db.query(Track).filter(Track.media_type == "video").count()
+    video_count = db.query(Track).filter(Track.media_type == "video", TRACK_VISIBLE).count()
     video_duration = db.query(func.sum(Track.duration)).filter(
-        Track.media_type == "video",
+        Track.media_type == "video", TRACK_VISIBLE,
         Track.duration.isnot(None)
     ).scalar() or 0
     video_hours = round(video_duration / 3600, 1)
@@ -111,9 +112,9 @@ def get_video_stats(
     current_user: User = Depends(get_current_user)
 ):
     """Get video-specific statistics"""
-    video_count = db.query(Track).filter(Track.media_type == "video").count()
+    video_count = db.query(Track).filter(Track.media_type == "video", TRACK_VISIBLE).count()
     total_duration = db.query(func.sum(Track.duration)).filter(
-        Track.media_type == "video",
+        Track.media_type == "video", TRACK_VISIBLE,
         Track.duration.isnot(None)
     ).scalar() or 0
 

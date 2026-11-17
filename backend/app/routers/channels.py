@@ -4,6 +4,7 @@ from sqlalchemy import func
 from typing import List
 from ..database import get_db
 from ..models import Channel, Subscription, Track, User
+from ..models import TRACK_VISIBLE
 from ..schemas import (
     ChannelCreate,
     ChannelResponse,
@@ -16,10 +17,12 @@ from ..auth import get_current_user
 router = APIRouter(prefix="/channels", tags=["channels"])
 
 
-def _bulk_counts(db: Session, channel_ids: list[int]) -> tuple[dict, dict]:
-    """Return (subscriber_counts, track_counts) dicts keyed by channel_id."""
+def _bulk_counts(db: Session, channel_ids: list[int]) -> tuple[dict, dict, dict]:
+    """Return (subscriber_counts, track_counts, cover_track_ids) keyed by
+    channel_id. The cover is the newest track of the channel that has a
+    thumbnail (served by /tracks/{id}/thumbnail)."""
     if not channel_ids:
-        return {}, {}
+        return {}, {}, {}
     sub_counts = dict(
         db.query(Subscription.channel_id, func.count(Subscription.id))
         .filter(Subscription.channel_id.in_(channel_ids))
@@ -28,14 +31,20 @@ def _bulk_counts(db: Session, channel_ids: list[int]) -> tuple[dict, dict]:
     )
     track_counts = dict(
         db.query(Track.channel_id, func.count(Track.id))
-        .filter(Track.channel_id.in_(channel_ids))
+        .filter(Track.channel_id.in_(channel_ids), TRACK_VISIBLE)
         .group_by(Track.channel_id)
         .all()
     )
-    return sub_counts, track_counts
+    covers = dict(
+        db.query(Track.channel_id, func.max(Track.id))
+        .filter(Track.channel_id.in_(channel_ids), Track.thumbnail_path.isnot(None), Track.thumbnail_path != "")
+        .group_by(Track.channel_id)
+        .all()
+    )
+    return sub_counts, track_counts, covers
 
 
-def _build_channel_response(channel, sub_counts, track_counts, subscribed_ids):
+def _build_channel_response(channel, sub_counts, track_counts, subscribed_ids, covers=None):
     return ChannelResponse(
         id=channel.id,
         name=channel.name,
@@ -47,6 +56,7 @@ def _build_channel_response(channel, sub_counts, track_counts, subscribed_ids):
         subscriber_count=sub_counts.get(channel.id, 0),
         track_count=track_counts.get(channel.id, 0),
         is_subscribed=channel.id in subscribed_ids,
+        cover_track_id=(covers or {}).get(channel.id),
     )
 
 
@@ -68,7 +78,7 @@ def get_channels(
     channels = query.offset(skip).limit(limit).all()
 
     channel_ids = [c.id for c in channels]
-    sub_counts, track_counts = _bulk_counts(db, channel_ids)
+    sub_counts, track_counts, covers = _bulk_counts(db, channel_ids)
 
     subscribed_ids = {
         row[0] for row in db.query(Subscription.channel_id)
@@ -77,7 +87,7 @@ def get_channels(
     }
 
     channel_responses = [
-        _build_channel_response(c, sub_counts, track_counts, subscribed_ids)
+        _build_channel_response(c, sub_counts, track_counts, subscribed_ids, covers)
         for c in channels
     ]
 
@@ -113,11 +123,11 @@ def get_subscribed_channels(
         return []
 
     channels = db.query(Channel).filter(Channel.id.in_(channel_ids)).all()
-    sub_counts, track_counts = _bulk_counts(db, channel_ids)
+    sub_counts, track_counts, covers = _bulk_counts(db, channel_ids)
     subscribed_ids = set(channel_ids)
 
     return [
-        _build_channel_response(c, sub_counts, track_counts, subscribed_ids)
+        _build_channel_response(c, sub_counts, track_counts, subscribed_ids, covers)
         for c in channels
     ]
 
@@ -132,7 +142,7 @@ def get_library_stats(
         Track.media_type == "audio", Track.duration.isnot(None)
     ).scalar() or 0
     video_duration = db.query(func.sum(Track.duration)).filter(
-        Track.media_type == "video", Track.duration.isnot(None)
+        Track.media_type == "video", TRACK_VISIBLE, Track.duration.isnot(None)
     ).scalar() or 0
 
     return {
@@ -142,7 +152,7 @@ def get_library_stats(
         },
         "video": {
             "hours": round(video_duration / 3600, 1),
-            "count": db.query(Track).filter(Track.media_type == "video").count()
+            "count": db.query(Track).filter(Track.media_type == "video", TRACK_VISIBLE).count()
         },
         "channels": {
             "music": db.query(Channel).filter(Channel.channel_type == "music").count(),
@@ -162,13 +172,13 @@ def get_channel(
     if not channel:
         raise HTTPException(status_code=404, detail="Channel not found")
 
-    sub_counts, track_counts = _bulk_counts(db, [channel_id])
+    sub_counts, track_counts, covers = _bulk_counts(db, [channel_id])
     subscribed = db.query(Subscription).filter(
         Subscription.user_id == current_user.id,
         Subscription.channel_id == channel_id
     ).first() is not None
 
-    return _build_channel_response(channel, sub_counts, track_counts, {channel_id} if subscribed else set())
+    return _build_channel_response(channel, sub_counts, track_counts, {channel_id} if subscribed else set(), covers)
 
 
 @router.post("", response_model=ChannelResponse)
@@ -265,7 +275,7 @@ def get_channel_tracks(
     query = db.query(Track).options(
         joinedload(Track.artist),
         joinedload(Track.album)
-    ).filter(Track.channel_id == channel_id)
+    ).filter(Track.channel_id == channel_id, TRACK_VISIBLE)
 
     if media_type:
         query = query.filter(Track.media_type == media_type)

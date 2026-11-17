@@ -169,6 +169,7 @@ class ChannelResponse(ChannelBase):
     subscriber_count: int = 0
     track_count: int = 0
     is_subscribed: bool = False
+    cover_track_id: Optional[int] = None
     
     class Config:
         from_attributes = True

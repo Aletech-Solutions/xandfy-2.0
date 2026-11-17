@@ -180,7 +180,29 @@ async def startup_event():
     from .jobs.music_scanner import run_scan
     import threading
 
+    def _clear_missing_thumbnails():
+        """Clear thumbnail_path when the image file is gone, so the track is
+        treated as "no thumbnail" (videos without one are hidden)."""
+        from .database import SessionLocal
+        from .models import Track
+        db = SessionLocal()
+        try:
+            cleared = 0
+            for t in db.query(Track).filter(Track.thumbnail_path.isnot(None), Track.thumbnail_path != ""):
+                if not os.path.exists(t.thumbnail_path):
+                    t.thumbnail_path = None
+                    cleared += 1
+            if cleared:
+                db.commit()
+            logger.info(f"✓ Thumbnail check: {cleared} missing thumbnail file(s) cleared")
+        except Exception as e:
+            db.rollback()
+            logger.error(f"✗ Thumbnail check failed: {e}")
+        finally:
+            db.close()
+
     def _initial_scan():
+        _clear_missing_thumbnails()
         try:
             logger.info("🔄 Initial media scan started (background thread)...")
             stats = run_scan()

@@ -70,7 +70,11 @@ def get_playlist(
         PlaylistTrack.playlist_id == playlist_id
     ).order_by(PlaylistTrack.order_index).offset(skip).limit(limit).all()
     
-    tracks = [pt.track for pt in playlist_tracks]
+    # Hide videos without a thumbnail (see models.TRACK_VISIBLE)
+    tracks = [
+        pt.track for pt in playlist_tracks
+        if pt.track and (pt.track.media_type != "video" or pt.track.thumbnail_path)
+    ]
     
     return {
         "id": playlist.id,

@@ -864,7 +864,7 @@ const Videos = () => {
       )}
 
       {/* Navigation hint - Hide on mobile */}
-      <Box
+      <Box className="tv-hint"
         sx={{
           display: { xs: 'none', md: 'block' },
           position: 'fixed',

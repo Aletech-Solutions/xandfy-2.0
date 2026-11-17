@@ -1,4 +1,5 @@
 import { useEffect, useCallback, useRef, useState } from 'react'
+import { useInputMode, getInputMode } from './inputMode'
 
 /**
  * Custom hook for TV-style keyboard navigation
@@ -14,6 +15,7 @@ export const useTVNavigation = ({
 }) => {
   const [focusedIndex, setFocusedIndex] = useState(initialFocus)
   const itemRefs = useRef([])
+  const inputMode = useInputMode()
 
   // Register item ref
   const registerItem = useCallback((index, ref) => {
@@ -40,6 +42,9 @@ export const useTVNavigation = ({
 
     const handleKeyDown = (e) => {
       const key = e.key
+      const t = e.target
+      // Don't hijack arrows/Enter while the user types in a text field
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && key !== 'ArrowDown') return
 
       // Prevent default scrolling behavior
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(key)) {
@@ -93,15 +98,17 @@ export const useTVNavigation = ({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [focusedIndex, totalItems, itemsPerRow, onSelect, enabled, categoryMode, focusItem])
 
-  // Focus initial item on mount
+  // Focus the current item - only when navigating with keys/remote, so mouse
+  // and touch users don't get the page scrolled or an item highlighted.
   useEffect(() => {
-    if (enabled && totalItems > 0) {
+    if (enabled && totalItems > 0 && getInputMode() === 'keyboard') {
       setTimeout(() => focusItem(focusedIndex), 100)
     }
-  }, [enabled, totalItems, focusedIndex, focusItem])
+  }, [enabled, totalItems, focusedIndex, focusItem, inputMode])
 
   return {
-    focusedIndex,
+    // -1 when not in keyboard mode: nothing is drawn as "focused"
+    focusedIndex: inputMode === 'keyboard' ? focusedIndex : -1,
     setFocusedIndex,
     registerItem,
     focusItem,

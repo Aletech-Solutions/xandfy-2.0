@@ -20,6 +20,7 @@ from typing import Any, Optional
 
 from ..database import get_db
 from ..models import Track, Channel, Subscription, UserActivity, User
+from ..models import TRACK_VISIBLE
 from ..schemas import TrackResponse, ChannelResponse
 from ..auth import get_current_user
 from .channels import _bulk_counts, _build_channel_response
@@ -93,7 +94,7 @@ def _fetch_tracks(db: Session, track_ids: list[int]) -> list[Track]:
     tracks = (
         db.query(Track)
         .options(joinedload(Track.artist), joinedload(Track.album))
-        .filter(Track.id.in_(track_ids))
+        .filter(Track.id.in_(track_ids), TRACK_VISIBLE)
         .all()
     )
     id_order = {tid: i for i, tid in enumerate(track_ids)}
@@ -131,7 +132,7 @@ def _diversified_track_query(
     the user's top affinities.
     """
     def _base_query():
-        q = db.query(Track).options(joinedload(Track.artist), joinedload(Track.album))
+        q = db.query(Track).options(joinedload(Track.artist), joinedload(Track.album)).filter(TRACK_VISIBLE)
         if media_type:
             q = q.filter(Track.media_type == media_type)
         if worn_out:
@@ -251,9 +252,9 @@ def recommended_channels(
             q = q.filter(Channel.id.notin_(subscribed_ids))
         channels = q.order_by(Channel.created_at.desc()).limit(limit).all()
         channel_ids = [c.id for c in channels]
-        sub_counts, track_counts = _bulk_counts(db, channel_ids)
+        sub_counts, track_counts, covers = _bulk_counts(db, channel_ids)
         return [
-            _build_channel_response(c, sub_counts, track_counts, subscribed_ids)
+            _build_channel_response(c, sub_counts, track_counts, subscribed_ids, covers)
             for c in channels
         ]
 
@@ -261,9 +262,9 @@ def recommended_channels(
     id_order = {cid: i for i, cid in enumerate(candidate_ids)}
     channels.sort(key=lambda c: id_order.get(c.id, 9999))
 
-    sub_counts, track_counts = _bulk_counts(db, candidate_ids)
+    sub_counts, track_counts, covers = _bulk_counts(db, candidate_ids)
     return [
-        _build_channel_response(c, sub_counts, track_counts, subscribed_ids)
+        _build_channel_response(c, sub_counts, track_counts, subscribed_ids, covers)
         for c in channels
     ]
 
@@ -311,7 +312,7 @@ def homepage(
         subscribed_new = (
             db.query(Track)
             .options(joinedload(Track.artist), joinedload(Track.album))
-            .filter(Track.channel_id.in_(subscribed_ids))
+            .filter(Track.channel_id.in_(subscribed_ids), TRACK_VISIBLE)
             .order_by(Track.created_at.desc())
             .limit(12)
             .all()
@@ -323,12 +324,12 @@ def homepage(
     # --- stats ---
     from sqlalchemy import func as sqlfunc
     audio_count = db.query(Track).filter(Track.media_type == "audio").count()
-    video_count = db.query(Track).filter(Track.media_type == "video").count()
+    video_count = db.query(Track).filter(Track.media_type == "video", TRACK_VISIBLE).count()
     audio_secs = db.query(sqlfunc.sum(Track.duration)).filter(
         Track.media_type == "audio", Track.duration.isnot(None)
     ).scalar() or 0
     video_secs = db.query(sqlfunc.sum(Track.duration)).filter(
-        Track.media_type == "video", Track.duration.isnot(None)
+        Track.media_type == "video", TRACK_VISIBLE, Track.duration.isnot(None)
     ).scalar() or 0
     music_channels = db.query(Channel).filter(Channel.channel_type == "music").count()
     video_channels = db.query(Channel).filter(Channel.channel_type == "video").count()

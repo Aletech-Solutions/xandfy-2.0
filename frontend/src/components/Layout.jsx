@@ -1,7 +1,7 @@
 import { useState, Suspense } from 'react'
-import { Outlet } from 'react-router-dom'
-import { Box, useMediaQuery, useTheme, IconButton, Fab, CircularProgress } from '@mui/material'
-import { Menu as MenuIcon } from '@mui/icons-material'
+import { Outlet, useNavigate } from 'react-router-dom'
+import { Box, useMediaQuery, useTheme, IconButton, CircularProgress, Typography } from '@mui/material'
+import { Menu as MenuIcon, Search as SearchIcon, GraphicEq } from '@mui/icons-material'
 import Sidebar from './Sidebar'
 import Player from './Player'
 import VideoPlayer from './VideoPlayer'
@@ -10,6 +10,7 @@ const Layout = () => {
   const theme = useTheme()
   const isMobile = useMediaQuery(theme.breakpoints.down('md'))
   const [mobileOpen, setMobileOpen] = useState(false)
+  const navigate = useNavigate()
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen)
@@ -23,6 +24,49 @@ const Layout = () => {
           mobileOpen={mobileOpen}
           onDrawerToggle={handleDrawerToggle}
         />
+        <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        {isMobile && (
+          <Box
+            component="header"
+            sx={{
+              height: 56,
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              px: 1,
+              backgroundColor: 'rgba(15,15,15,0.95)',
+              borderBottom: '1px solid rgba(255,255,255,0.06)',
+              zIndex: 1100,
+            }}
+          >
+            <IconButton onClick={handleDrawerToggle} aria-label="Open menu" sx={{ color: '#f0f0f0' }}>
+              <MenuIcon />
+            </IconButton>
+            <Box
+              onClick={() => navigate('/')}
+              sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer', flex: 1, minWidth: 0 }}
+            >
+              <Box
+                sx={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: '7px',
+                  background: 'linear-gradient(135deg, #E53935 0%, #FF6F60 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <GraphicEq sx={{ fontSize: 16, color: '#fff' }} />
+              </Box>
+              <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', letterSpacing: '-0.02em', color: '#fff' }}>Xandfy</Typography>
+            </Box>
+            <IconButton onClick={() => navigate('/search')} aria-label="Search" sx={{ color: '#f0f0f0' }}>
+              <SearchIcon />
+            </IconButton>
+          </Box>
+        )}
         <Box
           component="main"
           sx={{
@@ -47,35 +91,9 @@ const Layout = () => {
             <Outlet />
           </Suspense>
         </Box>
+        </Box>
       </Box>
 
-      {/* Floating Menu Button for Mobile */}
-      {isMobile && (
-        <Fab
-          onClick={handleDrawerToggle}
-          sx={{
-            position: 'fixed',
-            top: 16,
-            left: 16,
-            backgroundColor: 'rgba(12, 12, 12, 0.9)',
-            backdropFilter: 'blur(12px)',
-            color: '#f0f0f0',
-            width: 48,
-            height: 48,
-            zIndex: 1100,
-            border: '1px solid rgba(255,255,255,0.1)',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
-            '&:hover': {
-              backgroundColor: '#E53935',
-              color: '#fff',
-              transform: 'scale(1.05)',
-            },
-            transition: 'all 0.2s ease',
-          }}
-        >
-          <MenuIcon />
-        </Fab>
-      )}
 
       <Player onMenuClick={handleDrawerToggle} isMobile={isMobile} />
       <VideoPlayer />

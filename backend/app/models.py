@@ -126,3 +126,14 @@ class UserActivity(Base):
 
     user = relationship("User")
     track = relationship("Track")
+
+
+# A track is listed in the UI unless it is a video without a thumbnail
+# (those render as an empty gradient card). Apply to LISTING queries only -
+# single-track lookups, the scanner and the downloader must still see them.
+from sqlalchemy import or_ as _or, and_ as _and  # noqa: E402
+
+TRACK_VISIBLE = _or(
+    Track.media_type != "video",
+    _and(Track.thumbnail_path.isnot(None), Track.thumbnail_path != ""),
+)

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from ..database import get_db
 from ..models import Artist, Track, User
+from ..models import TRACK_VISIBLE
 from ..schemas import ArtistResponse, TrackResponse
 from ..auth import get_current_user
 
@@ -42,5 +43,5 @@ def get_artist_tracks(
     if not artist:
         raise HTTPException(status_code=404, detail="Artist not found")
     
-    tracks = db.query(Track).filter(Track.artist_id == artist_id).all()
+    tracks = db.query(Track).filter(Track.artist_id == artist_id, TRACK_VISIBLE).all()
     return tracks

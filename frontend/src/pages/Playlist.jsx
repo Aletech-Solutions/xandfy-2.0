@@ -712,7 +712,7 @@ const Playlist = () => {
       </Dialog>
 
       {/* Navigation Hints */}
-      <Box
+      <Box className="tv-hint"
         sx={{
           position: 'fixed',
           bottom: 20,

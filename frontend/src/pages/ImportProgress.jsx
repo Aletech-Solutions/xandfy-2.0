@@ -195,7 +195,6 @@ const ImportProgress = () => {
           alignItems: { xs: 'flex-start', sm: 'center' },
           flexDirection: { xs: 'column', sm: 'row' },
           gap: { xs: 1.5, sm: 2.5 },
-          pl: { xs: 7, md: 0 }, // room for the mobile menu button
           mb: { xs: 2.5, md: 4 },
         }}
       >

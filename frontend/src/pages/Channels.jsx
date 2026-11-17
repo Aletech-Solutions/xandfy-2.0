@@ -138,13 +138,24 @@ const TVChannelCard = ({ channel, focused, onClick, cardRef, onSubscribe }) => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: getGradient(channel.id),
+          background: channel.cover_track_id ? '#1a1a1a' : getGradient(channel.id),
           position: 'relative',
           borderRadius: '8px 8px 0 0',
           overflow: 'hidden',
         }}
       >
-        {channel.channel_type === 'video' ? (
+        {channel.cover_track_id ? (
+          <>
+            <img
+              loading="lazy"
+              decoding="async"
+              alt=""
+              src={`${window.location.origin.replace(':8548', ':8547')}/tracks/${channel.cover_track_id}/thumbnail?token=${localStorage.getItem('token')}&w=480`}
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+            <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.55) 100%)' }} />
+          </>
+        ) : channel.channel_type === 'video' ? (
           <VideoLibrary
             sx={{
               fontSize: { xs: 48, sm: 60, md: 72 },
@@ -234,12 +245,12 @@ const TVChannelCard = ({ channel, focused, onClick, cardRef, onSubscribe }) => {
             borderRadius: '6px',
             textAlign: 'center',
             cursor: 'pointer',
-            backgroundColor: isSubscribed ? 'transparent' : '#E53935',
-            border: isSubscribed ? '2px solid rgba(255,255,255,0.3)' : '2px solid transparent',
-            transition: 'all 0.2s ease',
+            backgroundColor: isSubscribed ? 'transparent' : 'rgba(229,57,53,0.12)',
+            border: isSubscribed ? '1px solid rgba(255,255,255,0.2)' : '1px solid rgba(229,57,53,0.5)',
+            transition: 'background-color 0.15s ease, border-color 0.15s ease',
             '&:hover': {
-              backgroundColor: isSubscribed ? 'rgba(255,255,255,0.08)' : '#d32f2f',
-              transform: 'scale(1.02)',
+              backgroundColor: isSubscribed ? 'rgba(255,255,255,0.08)' : '#E53935',
+              borderColor: isSubscribed ? 'rgba(255,255,255,0.35)' : '#E53935',
             },
             '&:focus': {
               outline: '2px solid #fff',
@@ -251,8 +262,8 @@ const TVChannelCard = ({ channel, focused, onClick, cardRef, onSubscribe }) => {
             variant="body1"
             sx={{
               color: '#fff',
-              fontWeight: 700,
-              fontSize: { xs: '0.9rem', sm: '1rem' },
+              fontWeight: 600,
+              fontSize: { xs: '0.85rem', sm: '0.9rem' },
               letterSpacing: '-0.01em',
             }}
           >
@@ -540,7 +551,7 @@ const Channels = () => {
       </Box>
 
       {/* Navigation hint - Hide on mobile */}
-      <Box
+      <Box className="tv-hint"
         sx={{
           display: { xs: 'none', md: 'block' },
           position: 'fixed',
