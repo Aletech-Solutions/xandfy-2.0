@@ -202,7 +202,7 @@ const ImportProgress = () => {
         <DownloadIcon sx={{ fontSize: { xs: 36, md: 52 }, color: '#ef4444', display: { xs: 'none', sm: 'block' } }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 800, color: '#fff', letterSpacing: '-0.02em', fontSize: { xs: '1.5rem', md: '2.4rem' }, lineHeight: 1.2 }}>
-            {job?.media_type === 'video' ? 'Importing videos' : 'Importing music'}
+            {job?.source === 'spotify' ? 'Importing from Spotify' : job?.media_type === 'video' ? 'Importing videos' : 'Importing music'}
           </Typography>
           <Typography noWrap sx={{ color: 'rgba(255,255,255,0.6)', fontSize: { xs: '0.85rem', md: '1.05rem' } }}>
             {job?.source_title || job?.source_url || jobId}

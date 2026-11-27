@@ -6,6 +6,7 @@ from ..models import User
 from ..schemas import YouTubeImportRequest
 from ..auth import get_current_user, get_current_user_token
 from ..jobs.job_manager import job_manager
+from ..jobs.download_job import is_spotify_url, spotify_url_problem
 
 logger = logging.getLogger("xandfy.youtube")
 router = APIRouter(prefix="/youtube", tags=["youtube"])
@@ -23,20 +24,27 @@ async def import_youtube_playlist(
     import_request: YouTubeImportRequest,
     current_user: User = Depends(get_current_user),
 ):
-    """Create a download job for a YouTube / YouTube Music video or playlist."""
+    """Create a download job for a YouTube / YouTube Music video or playlist, or a
+    public Spotify track/album/playlist/artist (via spotDL, audio only)."""
     url = import_request.playlist_url.strip()
     low = url.lower()
-    if not any(s in low for s in ("youtube.com/", "youtu.be/", "music.youtube.com")):
-        raise HTTPException(status_code=400, detail="Invalid YouTube/YouTube Music URL")
+    spotify = is_spotify_url(url)
+    if spotify:
+        problem = spotify_url_problem(url)
+        if problem:
+            raise HTTPException(status_code=400, detail=problem)
+    elif not any(s in low for s in ("youtube.com/", "youtu.be/", "music.youtube.com")):
+        raise HTTPException(status_code=400, detail="Invalid URL: use a YouTube, YouTube Music or Spotify link")
 
     job_id = job_manager.create_job(
         url, current_user.id, import_request.create_playlist, import_request.playlist_name,
-        media_type=import_request.media_type, video_quality=import_request.video_quality,
+        media_type="audio" if spotify else import_request.media_type, video_quality=import_request.video_quality,
     )
     await job_manager.start_job(job_id)
-    logger.info(f"📥 Job {job_id} by {current_user.username}: {url} ({import_request.media_type})")
+    media_type = "audio" if spotify else import_request.media_type
+    logger.info(f"📥 Job {job_id} by {current_user.username}: {url} ({media_type}{', spotify' if spotify else ''})")
     return {"message": "Download job created", "job_id": job_id, "status": "starting",
-            "media_type": import_request.media_type}
+            "media_type": media_type, "source": "spotify" if spotify else "youtube"}
 
 
 @router.get("/jobs")

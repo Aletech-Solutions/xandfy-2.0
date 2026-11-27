@@ -16,6 +16,9 @@ import {
   PlaylistAdd,
   CheckCircle,
   HighQuality,
+  SmartDisplay,
+  GraphicEq,
+  InfoOutlined,
 } from '@mui/icons-material'
 import api from '../api/axios'
 import { PageHeader } from '../components/ui'
@@ -25,6 +28,10 @@ import { useTVNavigation } from '../hooks/useTVNavigation'
 const QUALITY_OPTIONS = ['1080p', '720p', '480p', '360p']
 
 // Generic focusable selector pill
+const SPOTIFY_RE = /(open\.spotify\.com\/|^spotify:)/i
+const YOUTUBE_RE = /(youtube\.com\/|youtu\.be\/)/i
+const SPOTIFY_GREEN = '#1DB954'
+
 const Pill = ({ label, selected, focused, onClick, pillRef, icon: Icon, color }) => (
   <Box
     ref={pillRef}
@@ -220,6 +227,16 @@ const Import = () => {
   const [error, setError] = useState('')
   const [urlFocused, setUrlFocused] = useState(false)
   const [nameFocused, setNameFocused] = useState(false)
+  // 'youtube' | 'spotify': follows the pasted link, can also be picked by hand
+  const [source, setSource] = useState('youtube')
+  const isSpotify = source === 'spotify'
+  const spotifyEditorial = isSpotify && /playlist[/:]37i9/i.test(url)
+
+  const onUrlChange = (v) => {
+    setUrl(v)
+    if (SPOTIFY_RE.test(v.trim())) setSource('spotify')
+    else if (YOUTUBE_RE.test(v.trim())) setSource('youtube')
+  }
 
   // Navigation sections:
   // 0 = url input, 1-2 = media type cards, 3-6 = quality pills (video only),
@@ -246,19 +263,27 @@ const Import = () => {
   const handleSubmit = async () => {
     const trimmedUrl = url.trim()
     if (!trimmedUrl) {
-      setError('Please enter a YouTube URL.')
+      setError(isSpotify ? 'Please paste a Spotify link.' : 'Please enter a YouTube URL.')
       urlInputRef.current?.focus()
       return
     }
+    if (isSpotify && !SPOTIFY_RE.test(trimmedUrl)) {
+      setError('That is not a Spotify link. Paste an open.spotify.com link, or switch the source to YouTube.')
+      return
+    }
+    if (!isSpotify && SPOTIFY_RE.test(trimmedUrl)) {
+      setSource('spotify')
+    }
     setError('')
     setLoading(true)
+    const spotify = SPOTIFY_RE.test(trimmedUrl)
     try {
       const payload = {
         playlist_url: trimmedUrl,
-        media_type: mediaType,
+        media_type: spotify ? 'audio' : mediaType,
         create_playlist: createPlaylist,
         playlist_name: createPlaylist && playlistName.trim() ? playlistName.trim() : null,
-        video_quality: mediaType === 'video' ? quality : undefined,
+        video_quality: !spotify && mediaType === 'video' ? quality : undefined,
       }
       const res = await api.post('/youtube/import', payload)
 
@@ -283,7 +308,7 @@ const Import = () => {
   return (
     <Box sx={{ pb: 6 }}>
 
-      <PageHeader title="Import" meta="Paste a YouTube or YouTube Music link: a video, a playlist or a channel." />
+      <PageHeader title="Import" meta="Paste a YouTube / YouTube Music link (video, playlist, channel) or a public Spotify link (song, album, playlist, artist)." />
 
       {/* Form */}
       <Box sx={{ maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 3.5 }}>
@@ -305,20 +330,31 @@ const Import = () => {
           </Alert>
         )}
 
+        {/* Source */}
+        <Box>
+          <Typography sx={{ fontSize: '0.82rem', fontWeight: 600, color: 'rgba(255,255,255,0.5)', letterSpacing: '0.04em', textTransform: 'uppercase', mb: 1.5 }}>
+            Source
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+            <Pill label="YouTube" icon={SmartDisplay} selected={!isSpotify} onClick={() => setSource('youtube')} color="#ef4444" />
+            <Pill label="Spotify (spotDL)" icon={GraphicEq} selected={isSpotify} onClick={() => setSource('spotify')} color={SPOTIFY_GREEN} />
+          </Box>
+        </Box>
+
         {/* URL input */}
         <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
             <LinkIcon sx={{ fontSize: 16, color: 'rgba(255,255,255,0.35)' }} />
             <Typography sx={{ fontSize: '0.82rem', fontWeight: 600, color: 'rgba(255,255,255,0.5)', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-              YouTube URL
+              {isSpotify ? 'Spotify link' : 'YouTube URL'}
             </Typography>
           </Box>
           <TextField
             inputRef={urlInputRef}
             fullWidth
-            placeholder="https://www.youtube.com/watch?v=... or playlist URL"
+            placeholder={isSpotify ? 'https://open.spotify.com/playlist/... (or album, track, artist)' : 'https://www.youtube.com/watch?v=... or playlist URL'}
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => onUrlChange(e.target.value)}
             onKeyDown={handleUrlKeyDown}
             onFocus={() => setUrlFocused(true)}
             onBlur={() => setUrlFocused(false)}
@@ -338,8 +374,30 @@ const Import = () => {
           />
         </Box>
 
+        {/* Spotify: audio only, explain how it works */}
+        <Collapse in={isSpotify} unmountOnExit>
+          <Alert
+            icon={<InfoOutlined fontSize="small" />}
+            severity={spotifyEditorial ? 'warning' : 'info'}
+            sx={{
+              backgroundColor: spotifyEditorial ? 'rgba(245,158,11,0.10)' : 'rgba(29,185,84,0.08)',
+              color: '#d4d4d8',
+              border: `1px solid ${spotifyEditorial ? 'rgba(245,158,11,0.35)' : 'rgba(29,185,84,0.3)'}`,
+              '& .MuiAlert-icon': { color: spotifyEditorial ? '#f59e0b' : SPOTIFY_GREEN },
+              borderRadius: '10px',
+              fontSize: '0.86rem',
+            }}
+          >
+            {spotifyEditorial ? (
+              <>This looks like a playlist made by Spotify itself (Top Hits, Daily Mix, Discover Weekly…). Spotify blocks other apps from reading those. Copy the songs into a public playlist of your own and import that one instead.</>
+            ) : (
+              <>Spotify imports are <b>audio only (MP3)</b>. spotDL reads the songs from Spotify, finds each one on YouTube Music and tags it with Spotify&apos;s title, artist, album and cover. Works with public songs, albums, playlists and artists. Songs already in your library are skipped.</>
+            )}
+          </Alert>
+        </Collapse>
+
         {/* Media type */}
-        <Box>
+        {!isSpotify && <Box>
           <Typography sx={{ fontSize: '0.82rem', fontWeight: 600, color: 'rgba(255,255,255,0.5)', letterSpacing: '0.04em', textTransform: 'uppercase', mb: 1.5 }}>
             Media Type
           </Typography>
@@ -365,10 +423,10 @@ const Import = () => {
               cardRef={(el) => mediaNav.registerItem(1, el)}
             />
           </Box>
-        </Box>
+        </Box>}
 
         {/* Video quality (only for video) */}
-        <Collapse in={mediaType === 'video'} unmountOnExit>
+        <Collapse in={!isSpotify && mediaType === 'video'} unmountOnExit>
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
               <HighQuality sx={{ fontSize: 16, color: 'rgba(255,255,255,0.35)' }} />
@@ -414,7 +472,7 @@ const Import = () => {
                 <TextField
                   inputRef={nameInputRef}
                   fullWidth
-                  placeholder="Playlist name (optional — uses YouTube title if empty)"
+                  placeholder={`Playlist name (optional — uses the ${isSpotify ? 'Spotify' : 'YouTube'} title if empty)`}
                   value={playlistName}
                   onChange={(e) => setPlaylistName(e.target.value)}
                   onKeyDown={handleNameKeyDown}

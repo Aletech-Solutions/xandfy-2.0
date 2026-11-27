@@ -10,6 +10,10 @@ echo "⬆️  Updating yt-dlp to the latest version..."
 pip install --no-cache-dir -U yt-dlp || echo "⚠️  yt-dlp self-update failed, continuing with existing version"
 yt-dlp --version || true
 
+# Spotify changes its API now and then too; same idea for spotDL (own venv).
+/opt/spotdl/bin/pip install --no-cache-dir -q -U spotdl || echo "⚠️  spotDL self-update failed, continuing with existing version"
+spotdl --version || true
+
 echo ""
 echo "🔧 Initializing Xandfy application..."
 python init_app.py

@@ -59,7 +59,7 @@ const RecentImports = () => {
                 </Typography>
                 <Typography noWrap sx={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.78rem' }}>
                   <Box component="span" sx={{ color: COLORS[j.status] || '#64B5F6', fontWeight: 700 }}>{LABELS[j.status] || j.status}</Box>
-                  {' · '}{j.media_type === 'video' ? 'Video' : 'Audio'}
+                  {' · '}{j.source === 'spotify' ? 'Spotify' : j.media_type === 'video' ? 'Video' : 'Audio'}
                   {j.total_tracks ? ` · ${(c.done || 0) + (c.skipped || 0)}/${j.total_tracks}` : ''}
                   {c.error ? ` · ${c.error} errors` : ''}
                 </Typography>

@@ -19,6 +19,11 @@ RUN pip install --no-cache-dir -r test_requirements.txt
 # Verify yt-dlp installation
 RUN yt-dlp --version
 
+# spotDL (Spotify links -> metadata + YouTube Music match) lives in its own
+# venv: it pins fastapi/uvicorn/pydantic versions that would clash with the app.
+RUN python -m venv /opt/spotdl && /opt/spotdl/bin/pip install --no-cache-dir "spotdl==4.6.0" \
+    && ln -s /opt/spotdl/bin/spotdl /usr/local/bin/spotdl && spotdl --version
+
 # Copy application code
 COPY . .
 

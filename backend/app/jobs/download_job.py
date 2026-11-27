@@ -17,6 +17,8 @@ How a job runs:
 import os
 import re
 import json
+import tempfile
+import urllib.request
 import shutil
 import asyncio
 import logging
@@ -52,6 +54,35 @@ VIDEO_FORMATS = {
 }
 
 
+SPOTIFY_RE = re.compile(r"(open\.spotify\.com/|^spotify:)", re.I)
+SPOTDL_BIN = os.environ.get("XANDFY_SPOTDL_BIN", "spotdl")
+
+
+def is_spotify_url(url: str) -> bool:
+    return bool(SPOTIFY_RE.search((url or "").strip()))
+
+
+def spotify_url_problem(url: str) -> Optional[str]:
+    """Spotify links the API can't read, rejected before starting a job."""
+    u = (url or "").strip()
+    if not is_spotify_url(u):
+        return None
+    if not re.search(r"(track|album|playlist|artist)[/:]", u, re.I):
+        return "Link do Spotify não suportado: use uma música, álbum, playlist ou artista"
+    # Spotify-made playlists (editorial / Daily Mix / Discover Weekly) are
+    # blocked for third-party apps since Nov 2024; spotdl just hangs on them.
+    if re.search(r"playlist[/:]37i9", u, re.I):
+        return ("Playlists criadas pelo próprio Spotify (Top Hits, Daily Mix, Descobertas da Semana...) "
+                "não podem ser lidas por apps de terceiros. Copie as músicas para uma playlist sua "
+                "(pública) e importe essa.")
+    return None
+
+
+def _spotdl_auth_args() -> List[str]:
+    cid, secret = os.environ.get("SPOTIFY_CLIENT_ID"), os.environ.get("SPOTIFY_CLIENT_SECRET")
+    return ["--client-id", cid, "--client-secret", secret] if cid and secret else []
+
+
 def _clean_artist(name: Optional[str]) -> Optional[str]:
     """YouTube Music auto-channels are called 'Artist - Topic'."""
     if not name:
@@ -76,6 +107,9 @@ class DownloadJob:
         self.playlist_name = playlist_name
         self.media_type = media_type if media_type in ("audio", "video") else "audio"
         self.video_quality = video_quality or "1080p"
+        self.source = "spotify" if is_spotify_url(playlist_url) else "youtube"
+        if self.source == "spotify":
+            self.media_type = "audio"  # Spotify is music only
 
         self.status = "starting"          # starting|fetching_metadata|downloading|completed|failed|cancelled
         self.message = "Iniciando..."
@@ -135,6 +169,7 @@ class DownloadJob:
             "message": self.message,
             "progress": self.progress,
             "media_type": self.media_type,
+            "source": self.source,
             "video_quality": self.video_quality if self.media_type == "video" else None,
             "source_url": self.playlist_url,
             "source_title": self.source_title,
@@ -193,7 +228,7 @@ class DownloadJob:
 
             self.items = [
                 {"index": n, "name": e["title"], "artist": e["artist"], "url": e["url"],
-                 "duration": e.get("duration"), "album": e.get("album"),
+                 "duration": e.get("duration"), "album": e.get("album"), "spotify": e.get("spotify"),
                  "status": "queued", "percent": 0, "error": None, "track_id": None}
                 for n, e in enumerate(entries)
             ]
@@ -258,7 +293,96 @@ class DownloadJob:
         self.message = f"Cancelado ({c['done']} baixados antes de cancelar)"
 
     # --------------------------------------------------------------- metadata
+    async def _run_tool(self, cmd: List[str], timeout: int, key: int):
+        """Run a helper command; returns (returncode, stdout, stderr) or None on timeout/cancel."""
+        proc = await asyncio.create_subprocess_exec(
+            *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        self._procs[key] = proc
+        try:
+            out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        except asyncio.TimeoutError:
+            self._kill_process_tree(proc.pid)
+            return None
+        finally:
+            self._procs.pop(key, None)
+        return proc.returncode, out.decode("utf-8", "ignore"), err.decode("utf-8", "ignore")
+
+    @staticmethod
+    def _tool_error(text: str, fallback: str) -> str:
+        lines = [l.strip() for l in text.splitlines() if l.strip()]
+        errs = [l for l in lines if re.search(r"error|exception|not found|forbidden|429|404", l, re.I)]
+        pick = (errs or lines or [fallback])[-1]
+        return pick[:300]
+
+    async def _get_spotify_entries(self) -> List[Dict]:
+        """List the songs of a Spotify track/album/playlist/artist with spotDL
+        (Spotify metadata only; the YouTube match is resolved per song)."""
+        fd, save_file = tempfile.mkstemp(suffix=".spotdl", dir=TEMP_DIR)
+        os.close(fd)
+        os.remove(save_file)
+        cmd = [SPOTDL_BIN, "save", self.playlist_url.strip(), "--save-file", save_file,
+               "--log-level", "ERROR", *_spotdl_auth_args()]
+        try:
+            res = await self._run_tool(cmd, timeout=300, key=-1)
+            if res is None:
+                if not self._cancelled:
+                    self.errors.append("O Spotify não respondeu (limite de requisições ou playlist bloqueada). "
+                                       "Tente de novo em alguns minutos.")
+                return []
+            code, out, err = res
+            try:
+                with open(save_file, encoding="utf-8") as f:
+                    songs = json.load(f)
+            except (OSError, json.JSONDecodeError):
+                songs = None
+            if not songs:
+                self.errors.append(self._tool_error(err + "\n" + out, "spotDL não encontrou músicas nesse link")
+                                   if code != 0 else "Nenhuma música encontrada nesse link do Spotify")
+                logger.error(f"   spotdl save failed: {self.errors[-1]}")
+                return []
+        finally:
+            try:
+                os.remove(save_file)
+            except OSError:
+                pass
+
+        first = songs[0]
+        if "/track/" in self.playlist_url or ":track:" in self.playlist_url:
+            self.source_title = f"{first.get('artist')} - {first.get('name')}"
+        else:
+            self.source_title = first.get("list_name") or first.get("album_name")
+        entries, seen = [], set()
+        for s in songs:
+            sid = s.get("song_id") or s.get("url")
+            if not sid or sid in seen:
+                continue
+            seen.add(sid)
+            entries.append({
+                "title": s.get("name") or "Unknown",
+                "artist": s.get("artist") or (s.get("artists") or ["Unknown Artist"])[0],
+                "url": s.get("download_url"),  # usually empty: resolved per song
+                "duration": s.get("duration"),
+                "album": s.get("album_name"),
+                "spotify": {k: s.get(k) for k in ("url", "artists", "album_artist", "album_name", "year", "date",
+                                                  "track_number", "tracks_count", "disc_number", "cover_url",
+                                                  "isrc", "genres")},
+            })
+        return entries
+
+    async def _resolve_spotify(self, item: Dict) -> Optional[str]:
+        """Find the YouTube (Music) match of one Spotify song with `spotdl url`."""
+        sp = item.get("spotify") or {}
+        cmd = [SPOTDL_BIN, "url", sp.get("url"), "--log-level", "ERROR", *_spotdl_auth_args()]
+        res = await self._run_tool(cmd, timeout=180, key=item["index"])
+        if res is None:
+            return None
+        _, out, _ = res
+        urls = [l.strip() for l in out.splitlines() if l.strip().startswith("http")]
+        return urls[-1] if urls else None
+
     async def _get_entries(self) -> List[Dict]:
+        if self.source == "spotify":
+            return await self._get_spotify_entries()
         cmd = ["yt-dlp", "-J", "--flat-playlist", "--no-warnings", "--extractor-retries", "3", self.playlist_url]
         try:
             proc = await asyncio.create_subprocess_exec(
@@ -323,6 +447,17 @@ class DownloadJob:
         item["percent"] = 0
         self._changed()
 
+        if not item.get("url") and item.get("spotify"):
+            item["url"] = await self._resolve_spotify(item)
+            if self._cancelled:
+                item["status"] = "cancelled"
+                return
+            if not item["url"]:
+                item.update(status="error", error="Não encontrei essa música no YouTube Music")
+                self.errors.append(f"{name}: {item['error']}")
+                logger.error(f"   ✗ {name}: no YouTube match")
+                return
+
         last_err = None
         for attempt in (1, 2):
             if self._cancelled:
@@ -330,6 +465,8 @@ class DownloadJob:
                 return
             path, last_err = await self._download(item)
             if path:
+                if item.get("spotify"):
+                    await asyncio.to_thread(self._apply_spotify_tags, item, path)
                 track = self._create_track_entry(item, path)
                 if track:
                     item.update(status="done", percent=100, track_id=track.id)
@@ -455,6 +592,52 @@ class DownloadJob:
                 pass
             return None, "Arquivo incompleto (sem áudio ou vídeo)"
         return final_path, None
+
+    def _apply_spotify_tags(self, item: Dict, file_path: str):
+        """Write Spotify's title/artist/album/cover into the MP3 and use the
+        album cover as the library thumbnail (instead of the YouTube frame)."""
+        sp = item.get("spotify") or {}
+        cover = None
+        if sp.get("cover_url"):
+            try:
+                with urllib.request.urlopen(sp["cover_url"], timeout=20) as r:
+                    cover = r.read()
+                if cover:
+                    with open(str(Path(file_path).with_suffix("")) + ".jpg", "wb") as f:
+                        f.write(cover)
+            except Exception as e:
+                logger.warning(f"   cover download failed: {e}")
+                cover = None
+        try:
+            from mutagen.id3 import ID3, ID3NoHeaderError, TIT2, TPE1, TPE2, TALB, TDRC, TRCK, TPOS, TSRC, APIC, WXXX
+            try:
+                tags = ID3(file_path)
+            except ID3NoHeaderError:
+                tags = ID3()
+            artists = sp.get("artists") or [item.get("artist")]
+            tags.setall("TIT2", [TIT2(encoding=3, text=item.get("name") or "")])
+            # Main artist first so the library groups songs under one artist
+            tags.setall("TPE1", [TPE1(encoding=3, text=[item.get("artist")] + [a for a in artists if a != item.get("artist")])])
+            if sp.get("album_artist"):
+                tags.setall("TPE2", [TPE2(encoding=3, text=sp["album_artist"])])
+            if sp.get("album_name"):
+                tags.setall("TALB", [TALB(encoding=3, text=sp["album_name"])])
+            if sp.get("date") or sp.get("year"):
+                tags.setall("TDRC", [TDRC(encoding=3, text=str(sp.get("date") or sp.get("year")))])
+            if sp.get("track_number"):
+                tn = f"{sp['track_number']}/{sp['tracks_count']}" if sp.get("tracks_count") else str(sp["track_number"])
+                tags.setall("TRCK", [TRCK(encoding=3, text=tn)])
+            if sp.get("disc_number"):
+                tags.setall("TPOS", [TPOS(encoding=3, text=str(sp["disc_number"]))])
+            if sp.get("isrc"):
+                tags.setall("TSRC", [TSRC(encoding=3, text=sp["isrc"])])
+            if sp.get("url"):
+                tags.setall("WXXX", [WXXX(encoding=3, desc="spotify", url=sp["url"])])
+            if cover:
+                tags.setall("APIC", [APIC(encoding=3, mime="image/jpeg", type=3, desc="Cover", data=cover)])
+            tags.save(file_path, v2_version=3)
+        except Exception as e:
+            logger.warning(f"   tagging failed for {file_path}: {e}")
 
     @staticmethod
     def _kill_process_tree(pid: int):
