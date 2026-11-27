@@ -187,6 +187,7 @@ const Register = () => {
               fullWidth
               label="Username"
               autoComplete="username"
+              inputProps={{ autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               sx={inputStyles}
@@ -200,6 +201,7 @@ const Register = () => {
               label="Email"
               type="email"
               autoComplete="email"
+              inputProps={{ autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               sx={inputStyles}

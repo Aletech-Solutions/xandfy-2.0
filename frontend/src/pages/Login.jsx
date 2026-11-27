@@ -142,6 +142,7 @@ const Login = () => {
               fullWidth
               label="Username"
               autoComplete="username"
+              inputProps={{ autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               sx={{

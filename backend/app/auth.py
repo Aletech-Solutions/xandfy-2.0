@@ -4,6 +4,7 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from fastapi import Depends, HTTPException, status, Query
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from .database import get_db
 from .models import User
@@ -67,7 +68,9 @@ def get_current_user(
 
 
 def authenticate_user(db: Session, username: str, password: str):
-    user = db.query(User).filter(User.username == username).first()
+    # Phones auto-capitalise and add trailing spaces; match usernames case-insensitively.
+    username = (username or "").strip()
+    user = db.query(User).filter(func.lower(User.username) == username.lower()).first()
     if not user:
         return False
     if not verify_password(password, user.password_hash):

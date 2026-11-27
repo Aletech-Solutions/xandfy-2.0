@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Form
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from datetime import timedelta
 from ..database import get_db
@@ -13,8 +14,10 @@ settings = get_settings()
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(user: UserCreate, db: Session = Depends(get_db)):
-    # Check if username already exists
-    db_user = db.query(User).filter(User.username == user.username).first()
+    # Check if username already exists (case-insensitive, so "Alex" and "alex" can't both exist)
+    user.username = user.username.strip()
+    user.email = user.email.strip()
+    db_user = db.query(User).filter(func.lower(User.username) == user.username.lower()).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Username already registered")
     
