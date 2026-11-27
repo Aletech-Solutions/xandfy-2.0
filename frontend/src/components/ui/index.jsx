@@ -1,6 +1,8 @@
 import { useEffect as _useEffect, useState as _useState } from 'react'
 import { Box, Typography, Skeleton, IconButton, CircularProgress, Tooltip } from '@mui/material'
-import { PlayArrowRounded, MusicNoteRounded, SmartDisplayRounded, DeleteOutlineRounded, DownloadRounded, DownloadDoneRounded } from '@mui/icons-material'
+import { PlayArrowRounded, MusicNoteRounded, SmartDisplayRounded, DeleteOutlineRounded, DownloadRounded, DownloadDoneRounded, MoreVertRounded, EqualizerRounded } from '@mui/icons-material'
+import TrackMenu from '../TrackMenu'
+import { usePlayer } from '../../contexts/PlayerContext'
 import { useEffect, useState } from 'react'
 import { useOffline } from '../../contexts/OfflineContext'
 import { c, radius, focusRing, formatDuration, thumbUrl } from './tokens'
@@ -37,10 +39,27 @@ export const MediaCard = ({ item, focused = false, onClick, cardRef, aspect, onD
       alive = false
     }
   }, [saved, off?.online, item?.id])
+  // Song actions: the ⋮ button or a right-click open the same menu
+  const isTrack = !!item?.media_type && item?.id != null
+  const [menuEl, setMenuEl] = useState(null)
+  const [menuPos, setMenuPos] = useState(null)
+  // Stays mounted after the first open so the playlist dialog and toast outlive the menu
+  const [menuUsed, setMenuUsed] = useState(false)
+  const player = usePlayer()
+  const nowPlaying = isTrack && player.currentTrack?.id === item.id && player.currentTrack?.media_type !== 'video'
   return (
     <Box
       ref={cardRef}
       onClick={onClick}
+      onContextMenu={
+        isTrack
+          ? (e) => {
+              e.preventDefault()
+              setMenuPos({ top: e.clientY, left: e.clientX })
+              setMenuUsed(true)
+            }
+          : undefined
+      }
       tabIndex={0}
       role="button"
       aria-label={item?.title}
@@ -54,7 +73,7 @@ export const MediaCard = ({ item, focused = false, onClick, cardRef, aspect, onD
         scrollSnapAlign: 'start',
         '&:hover .mc-art img, &:focus-visible .mc-art img': { transform: 'scale(1.04)' },
         '&:hover .mc-play': { opacity: 1, transform: 'translateY(0)' },
-        '&:hover .mc-del, &:hover .mc-dl': { opacity: 1 },
+        '&:hover .mc-del, &:hover .mc-dl, &:hover .mc-more, &:focus-within .mc-more': { opacity: 1 },
         '&:hover .mc-title': { color: '#fff' },
         ...sx,
       }}
@@ -104,6 +123,18 @@ export const MediaCard = ({ item, focused = false, onClick, cardRef, aspect, onD
             }}
           >
             {item.resolution.startsWith('2160') ? '4K' : 'HD'}
+          </Box>
+        )}
+
+        {nowPlaying && (
+          <Box
+            sx={{
+              position: 'absolute', left: 8, top: 8, px: 0.75, py: 0.25, borderRadius: '6px', display: 'flex', alignItems: 'center', gap: 0.5,
+              backgroundColor: c.accent, color: '#fff', fontSize: 11, fontWeight: 700, lineHeight: 1.5, boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+            }}
+          >
+            <EqualizerRounded sx={{ fontSize: 14 }} />
+            {player.isPlaying ? 'Playing' : 'Paused'}
           </Box>
         )}
 
@@ -169,16 +200,48 @@ export const MediaCard = ({ item, focused = false, onClick, cardRef, aspect, onD
         )}
       </Box>
 
-      <Box sx={{ pt: 1.25, pr: 0.5 }}>
-        <Typography className="mc-title" sx={{ ...clamp(2), fontSize: { xs: 13.5, md: 14.5 }, fontWeight: 600, lineHeight: 1.35, color: c.text, letterSpacing: '-0.01em', transition: 'color .15s' }}>
-          {item?.title}
-        </Typography>
-        {meta && (
-          <Typography noWrap sx={{ mt: 0.4, fontSize: { xs: 12.5, md: 13 }, color: c.text2 }}>
-            {meta}
+      <Box sx={{ pt: 1.25, pr: 0.5, display: 'flex', alignItems: 'flex-start', gap: 0.5 }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography className="mc-title" sx={{ ...clamp(2), fontSize: { xs: 13.5, md: 14.5 }, fontWeight: 600, lineHeight: 1.35, color: nowPlaying ? c.accent : c.text, letterSpacing: '-0.01em', transition: 'color .15s' }}>
+            {item?.title}
           </Typography>
+          {meta && (
+            <Typography noWrap sx={{ mt: 0.4, fontSize: { xs: 12.5, md: 13 }, color: c.text2 }}>
+              {meta}
+            </Typography>
+          )}
+        </Box>
+        {isTrack && (
+          <IconButton
+            className="mc-more"
+            size="small"
+            aria-label="More actions"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation()
+              setMenuEl(e.currentTarget)
+              setMenuUsed(true)
+            }}
+            sx={{ mt: -0.5, mr: -0.75, p: '5px', color: c.text2, opacity: { xs: 1, md: menuEl ? 1 : 0 }, transition: 'opacity .15s', '&:hover': { color: c.text } }}
+          >
+            <MoreVertRounded sx={{ fontSize: 20 }} />
+          </IconButton>
         )}
       </Box>
+      {isTrack && menuUsed && (
+        // Portals still bubble React events: keep menu/dialog clicks and keys away from the card
+        <Box component="span" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
+          <TrackMenu
+            track={item}
+            anchorEl={menuEl}
+            anchorPosition={menuPos}
+            onClose={() => {
+              setMenuEl(null)
+              setMenuPos(null)
+            }}
+          />
+        </Box>
+      )}
     </Box>
   )
 }
