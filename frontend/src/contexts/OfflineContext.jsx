@@ -11,6 +11,8 @@ import { listDownloads, putDownload, removeDownload, getMedia, getThumb, request
  *   download(track)  start (no-op if already saved/running)
  *   remove(id)       delete from the device
  *   cancel(id)       abort a running download
+ *   downloadMany(tracks)  save a list (a playlist), 2 at a time, skipping saved ones
+ *   cancelMany(tracks)    stop a downloadMany batch (queued + running)
  *   mediaUrl(id)     object URL of the saved file (or null)
  *   thumbUrl(id)     object URL of the saved artwork (or null)
  *   online           navigator.onLine, live
@@ -25,6 +27,10 @@ export const OfflineProvider = ({ children }) => {
   const [online, setOnline] = useState(navigator.onLine)
   const [storage, setStorage] = useState(null)
   const controllers = useRef({})
+  const downloadsRef = useRef({})
+  downloadsRef.current = downloads
+  const pending = useRef(new Set()) // ids queued by downloadMany, not started yet
+  const [queued, setQueued] = useState({})
   const urls = useRef({}) // cached object URLs: { media: {id: url}, thumb: {id: url} }
 
   const refresh = useCallback(async () => {
@@ -51,7 +57,7 @@ export const OfflineProvider = ({ children }) => {
 
   const download = useCallback(
     async (track) => {
-      if (!track || downloads[track.id] || controllers.current[track.id]) return
+      if (!track || downloadsRef.current[track.id] || controllers.current[track.id]) return
       const ctrl = new AbortController()
       controllers.current[track.id] = ctrl
       setErrors((e) => ({ ...e, [track.id]: undefined }))
@@ -129,7 +135,7 @@ export const OfflineProvider = ({ children }) => {
         setDownloads((d) => ({ ...d, [track.id]: item }))
         setStorage(await storageInfo())
       } catch (e) {
-        if (e.name !== 'AbortError') {
+        if (e.name !== 'AbortError' && !ctrl.signal.aborted) {
           console.error('Download failed', e)
           const msg = e.name === 'QuotaExceededError' ? 'Not enough space on this device' : e.message || 'Download failed'
           setErrors((er) => ({ ...er, [track.id]: msg }))
@@ -143,10 +149,51 @@ export const OfflineProvider = ({ children }) => {
         })
       }
     },
-    [downloads],
+    [],
   )
 
   const cancel = useCallback((id) => controllers.current[id]?.abort(), [])
+
+  const unqueue = (ids) => {
+    ids.forEach((id) => pending.current.delete(id))
+    setQueued((q) => {
+      const n = { ...q }
+      ids.forEach((id) => delete n[id])
+      return n
+    })
+  }
+
+  const downloadMany = useCallback(
+    async (tracks, concurrency = 2) => {
+      const todo = []
+      const seen = new Set()
+      for (const t of tracks || []) {
+        if (!t || seen.has(t.id) || downloadsRef.current[t.id] || controllers.current[t.id] || pending.current.has(t.id)) continue
+        seen.add(t.id)
+        todo.push(t)
+      }
+      if (!todo.length) return
+      todo.forEach((t) => pending.current.add(t.id))
+      setQueued((q) => ({ ...q, ...Object.fromEntries(todo.map((t) => [t.id, true])) }))
+      let i = 0
+      const worker = async () => {
+        while (i < todo.length) {
+          const t = todo[i++]
+          if (!pending.current.has(t.id)) continue // cancelled while queued
+          unqueue([t.id])
+          await download(t)
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(concurrency, todo.length) }, worker))
+    },
+    [download],
+  )
+
+  const cancelMany = useCallback((tracks) => {
+    const ids = (tracks || []).map((t) => t.id)
+    unqueue(ids)
+    ids.forEach((id) => controllers.current[id]?.abort())
+  }, [])
 
   const remove = useCallback(async (id) => {
     await removeDownload(id)
@@ -176,7 +223,7 @@ export const OfflineProvider = ({ children }) => {
   const thumbUrl = useCallback((id) => (downloads[id] ? objectUrl('thumb', id, getThumb) : Promise.resolve(null)), [downloads])
 
   return (
-    <OfflineContext.Provider value={{ downloads, progress, errors, online, storage, download, cancel, remove, mediaUrl, thumbUrl, refresh }}>
+    <OfflineContext.Provider value={{ downloads, progress, queued, errors, online, storage, download, downloadMany, cancel, cancelMany, remove, mediaUrl, thumbUrl, refresh }}>
       {children}
     </OfflineContext.Provider>
   )

@@ -23,9 +23,13 @@ import {
   MusicNote,
   VideoLibrary,
   QueueMusic,
+  DownloadRounded,
+  DownloadDoneRounded,
+  StopCircleOutlined,
 } from '@mui/icons-material'
 import api from '../api/axios'
 import { usePlayer } from '../contexts/PlayerContext'
+import { useOffline } from '../contexts/OfflineContext'
 import { useTVNavigation } from '../hooks/useTVNavigation'
 import { API_BASE } from '../api/base'
 
@@ -174,7 +178,39 @@ const Playlist = () => {
     }
   }
 
-  // Action buttons navigation (Play All, Edit, Delete)
+  // Save the whole playlist on this device (offline downloads)
+  const offline = useOffline()
+  const uniqueTracks = [...new Map((playlist?.tracks || []).map((t) => [t.id, t])).values()]
+  const savedCount = uniqueTracks.filter((t) => offline.downloads[t.id]).length
+  const busyCount = uniqueTracks.filter((t) => offline.progress[t.id] !== undefined || offline.queued[t.id]).length
+  const failedCount = uniqueTracks.filter((t) => !offline.downloads[t.id] && offline.errors[t.id]).length
+  const allSaved = uniqueTracks.length > 0 && savedCount === uniqueTracks.length
+  const downloadButton = busyCount
+    ? {
+        label: `Downloading ${savedCount}/${uniqueTracks.length} · Stop`,
+        icon: <StopCircleOutlined />,
+        onClick: () => offline.cancelMany(uniqueTracks),
+      }
+    : allSaved
+      ? {
+          label: 'Downloaded',
+          icon: <DownloadDoneRounded sx={{ color: '#10b981' }} />,
+          onClick: async () => {
+            if (!window.confirm(`Remove the ${uniqueTracks.length} downloaded items of this playlist from this device?`)) return
+            for (const t of uniqueTracks) await offline.remove(t.id)
+          },
+        }
+      : {
+          label: failedCount
+            ? `Retry download (${uniqueTracks.length - savedCount} left)`
+            : savedCount
+              ? `Download ${uniqueTracks.length - savedCount} more`
+              : 'Download',
+          icon: <DownloadRounded />,
+          onClick: () => offline.downloadMany(uniqueTracks),
+        }
+
+  // Action buttons navigation (Play All, Download, Edit, Delete)
   const actionButtons = [
     {
       id: 'play-all',
@@ -183,6 +219,12 @@ const Playlist = () => {
       onClick: handlePlayAll,
       disabled: !playlist?.tracks || playlist.tracks.length === 0,
       variant: 'contained',
+    },
+    {
+      id: 'download',
+      ...downloadButton,
+      disabled: uniqueTracks.length === 0,
+      variant: 'outlined',
     },
     {
       id: 'edit',
