@@ -55,7 +55,11 @@ VIDEO_FORMATS = {
 
 
 SPOTIFY_RE = re.compile(r"(open\.spotify\.com/|^spotify:)", re.I)
-SPOTDL_BIN = os.environ.get("XANDFY_SPOTDL_BIN", "spotdl")
+# spotDL runs in its own venv; spotdl_helper.py uses its library directly
+# (see that file for why the `spotdl save/url` CLI is not used).
+SPOTDL_PY = os.environ.get("XANDFY_SPOTDL_PY", "/opt/spotdl/bin/python")
+SPOTDL_HELPER = os.environ.get(
+    "XANDFY_SPOTDL_HELPER", str(Path(__file__).resolve().parents[2] / "spotdl_helper.py"))
 
 
 def is_spotify_url(url: str) -> bool:
@@ -293,15 +297,20 @@ class DownloadJob:
         self.message = f"Cancelado ({c['done']} baixados antes de cancelar)"
 
     # --------------------------------------------------------------- metadata
-    async def _run_tool(self, cmd: List[str], timeout: int, key: int):
+    async def _run_tool(self, cmd: List[str], timeout: int, key: int, stdin: Optional[bytes] = None):
         """Run a helper command; returns (returncode, stdout, stderr) or None on timeout/cancel."""
         proc = await asyncio.create_subprocess_exec(
-            *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+            *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            stdin=asyncio.subprocess.PIPE if stdin is not None else None)
         self._procs[key] = proc
         try:
-            out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+            out, err = await asyncio.wait_for(proc.communicate(stdin), timeout=timeout)
         except asyncio.TimeoutError:
             self._kill_process_tree(proc.pid)
+            try:  # reap it, or it stays as a zombie
+                await asyncio.wait_for(proc.wait(), timeout=10)
+            except Exception:
+                pass
             return None
         finally:
             self._procs.pop(key, None)
@@ -315,36 +324,24 @@ class DownloadJob:
         return pick[:300]
 
     async def _get_spotify_entries(self) -> List[Dict]:
-        """List the songs of a Spotify track/album/playlist/artist with spotDL
-        (Spotify metadata only; the YouTube match is resolved per song)."""
-        fd, save_file = tempfile.mkstemp(suffix=".spotdl", dir=TEMP_DIR)
-        os.close(fd)
-        os.remove(save_file)
-        cmd = [SPOTDL_BIN, "save", self.playlist_url.strip(), "--save-file", save_file,
-               "--log-level", "ERROR", *_spotdl_auth_args()]
+        """List the songs of a Spotify track/album/playlist/artist (one listing
+        request; per-song details and the YouTube match come later, per song)."""
+        cmd = [SPOTDL_PY, SPOTDL_HELPER, "list", self.playlist_url.strip(), *_spotdl_auth_args()]
+        res = await self._run_tool(cmd, timeout=300, key=-1)
+        if res is None:
+            if not self._cancelled:
+                self.errors.append("O Spotify não respondeu a tempo. Tente de novo em alguns minutos.")
+            return []
+        code, out, err = res
         try:
-            res = await self._run_tool(cmd, timeout=300, key=-1)
-            if res is None:
-                if not self._cancelled:
-                    self.errors.append("O Spotify não respondeu (limite de requisições ou playlist bloqueada). "
-                                       "Tente de novo em alguns minutos.")
-                return []
-            code, out, err = res
-            try:
-                with open(save_file, encoding="utf-8") as f:
-                    songs = json.load(f)
-            except (OSError, json.JSONDecodeError):
-                songs = None
-            if not songs:
-                self.errors.append(self._tool_error(err + "\n" + out, "spotDL não encontrou músicas nesse link")
-                                   if code != 0 else "Nenhuma música encontrada nesse link do Spotify")
-                logger.error(f"   spotdl save failed: {self.errors[-1]}")
-                return []
-        finally:
-            try:
-                os.remove(save_file)
-            except OSError:
-                pass
+            songs = json.loads(out) if out.strip() else None
+        except json.JSONDecodeError:
+            songs = None
+        if not songs:
+            self.errors.append(self._tool_error(err, "spotDL não conseguiu ler esse link")
+                               if code != 0 else "Nenhuma música encontrada nesse link do Spotify")
+            logger.error(f"   spotify list failed: {self.errors[-1]} | {err[-500:]}")
+            return []
 
         first = songs[0]
         if "/track/" in self.playlist_url or ":track:" in self.playlist_url:
@@ -360,25 +357,35 @@ class DownloadJob:
             entries.append({
                 "title": s.get("name") or "Unknown",
                 "artist": s.get("artist") or (s.get("artists") or ["Unknown Artist"])[0],
-                "url": s.get("download_url"),  # usually empty: resolved per song
+                "url": None,  # YouTube match resolved per song
                 "duration": s.get("duration"),
                 "album": s.get("album_name"),
-                "spotify": {k: s.get(k) for k in ("url", "artists", "album_artist", "album_name", "year", "date",
-                                                  "track_number", "tracks_count", "disc_number", "cover_url",
-                                                  "isrc", "genres")},
+                "spotify": s,
             })
         return entries
 
     async def _resolve_spotify(self, item: Dict) -> Optional[str]:
-        """Find the YouTube (Music) match of one Spotify song with `spotdl url`."""
-        sp = item.get("spotify") or {}
-        cmd = [SPOTDL_BIN, "url", sp.get("url"), "--log-level", "ERROR", *_spotdl_auth_args()]
-        res = await self._run_tool(cmd, timeout=180, key=item["index"])
+        """Fill in the song's Spotify details and find its YouTube (Music) match."""
+        cmd = [SPOTDL_PY, SPOTDL_HELPER, "match", *_spotdl_auth_args()]
+        payload = json.dumps(item.get("spotify") or {}, ensure_ascii=False).encode("utf-8")
+        res = await self._run_tool(cmd, timeout=240, key=item["index"], stdin=payload)
         if res is None:
             return None
-        _, out, _ = res
-        urls = [l.strip() for l in out.splitlines() if l.strip().startswith("http")]
-        return urls[-1] if urls else None
+        code, out, err = res
+        lines = [l for l in out.splitlines() if l.strip().startswith("{")]
+        if code != 0 or not lines:
+            logger.warning(f"   match failed for {item['name']}: {err[-300:]}")
+            return None
+        try:
+            data = json.loads(lines[-1])
+        except json.JSONDecodeError:
+            return None
+        song = data.get("song") or {}
+        if song:
+            item["spotify"] = song
+            item["album"] = item.get("album") or song.get("album_name")
+            item["duration"] = item.get("duration") or song.get("duration")
+        return data.get("url")
 
     async def _get_entries(self) -> List[Dict]:
         if self.source == "spotify":
