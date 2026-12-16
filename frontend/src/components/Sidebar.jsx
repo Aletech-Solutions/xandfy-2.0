@@ -88,19 +88,7 @@ const Sidebar = ({ isMobile, mobileOpen, onDrawerToggle }) => {
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', py: 2 }}>
       {/* Logo */}
       <Box onClick={() => go('/')} sx={{ display: 'flex', alignItems: 'center', gap: 1.25, px: 3, mb: 2.5, cursor: 'pointer' }}>
-        <Box
-          sx={{
-            width: 30,
-            height: 30,
-            borderRadius: '9px',
-            background: `linear-gradient(135deg, ${c.accent} 0%, #fb7185 100%)`,
-            display: 'grid',
-            placeItems: 'center',
-          }}
-        >
-          <GraphicEqRounded sx={{ fontSize: 19, color: '#fff' }} />
-        </Box>
-        <Typography sx={{ color: c.text, fontWeight: 800, letterSpacing: '-0.03em', fontSize: 19 }}>Xandfy</Typography>
+        <Box component="img" src="/xandfy-logo.svg" alt="Xandfy" sx={{ height: 30, width: 'auto', display: 'block' }} />
       </Box>
 
       {/* Import: the main action */}

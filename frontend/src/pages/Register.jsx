@@ -11,7 +11,6 @@ import {
 } from '@mui/material'
 import { useAuth } from '../contexts/AuthContext'
 import { useTVNavigation } from '../hooks/useTVNavigation'
-import { GraphicEqRounded } from '@mui/icons-material'
 
 const Register = () => {
   const [username, setUsername] = useState('')
@@ -136,23 +135,7 @@ const Register = () => {
             alignItems: 'center',
           }}
         >
-          <Box
-            sx={{
-              width: 56,
-              height: 56,
-              borderRadius: '16px',
-              background: 'linear-gradient(135deg, #ef4444 0%, #fb7185 100%)',
-              display: 'grid',
-              placeItems: 'center',
-              mb: 2.5,
-              boxShadow: '0 12px 40px rgba(239,68,68,0.35)',
-            }}
-          >
-            <GraphicEqRounded sx={{ fontSize: 32, color: '#fff' }} />
-          </Box>
-          <Typography component="h1" sx={{ mb: 0.5, color: '#f4f4f5', fontWeight: 800, fontSize: '1.9rem', letterSpacing: '-0.03em' }}>
-            Xandfy
-          </Typography>
+          <Box component="img" src="/xandfy-logo.svg" alt="Xandfy" sx={{ height: 52, width: 'auto', mb: 2.5 }} />
           <Typography
             component="h2"
             variant="h4"
