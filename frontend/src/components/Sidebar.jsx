@@ -157,6 +157,7 @@ const Sidebar = ({ isMobile, mobileOpen, onDrawerToggle }) => {
     '& .MuiDrawer-paper': {
       width: drawerWidth,
       boxSizing: 'border-box',
+      paddingTop: 'var(--safe-top)',
       backgroundColor: c.bg,
       borderRight: `1px solid ${c.border}`,
       backgroundImage: 'none',

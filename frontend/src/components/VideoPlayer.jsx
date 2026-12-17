@@ -68,7 +68,7 @@ const VideoPlayer = () => {
       <Box
         sx={{
           position: 'absolute',
-          top: 16,
+          top: 'calc(16px + var(--safe-top))',
           right: 16,
         }}
       >
@@ -81,7 +81,7 @@ const VideoPlayer = () => {
       <Box
         sx={{
           position: 'absolute',
-          top: 16,
+          top: 'calc(16px + var(--safe-top))',
           left: 16,
           maxWidth: 'calc(100% - 100px)',
         }}

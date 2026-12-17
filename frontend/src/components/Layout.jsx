@@ -39,7 +39,9 @@ const Layout = () => {
           <Box
             component="header"
             sx={{
-              height: 56,
+              boxSizing: 'border-box',
+              height: 'calc(56px + var(--safe-top))',
+              pt: 'var(--safe-top)',
               flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
