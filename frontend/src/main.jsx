@@ -4,7 +4,9 @@ import App from './App'
 import './hooks/inputMode'
 import './index.css'
 import { adoptTokenFromHash, upgradeToHttps } from './offline/secure'
+import { readTvParam } from './tv/detect'
 
+readTvParam()
 adoptTokenFromHash()
 upgradeToHttps()
 
